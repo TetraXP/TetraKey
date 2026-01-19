@@ -1,3 +1,12 @@
+# Patch Notes - v1.2.1 (Performance & Branding Fixes)
+
+## 🛠 Fixes & Improvements
+- **Modal Performance**: Optimized scroll rendering significantly using GPU acceleration.
+- **Smart Tooltips**: Tooltips now intelligently flip to prevent clipping at window edges.
+- **Unified Branding**:
+  - Implemented custom "Tk" transparent application icon.
+  - Standardized "Close" button styles across all modals.
+
 # Patch Notes - v1.2.0 (Detailed Analysis & Tooltip Refinement)
 
 ## ✨ UI Polish & Component Standardization

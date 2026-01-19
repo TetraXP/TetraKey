@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import logoIcon from '../assets/icon.svg';
 
 export default function Header({ onSelectFolder, onExport, onStopAnalysis, onClearQueue, fileCount, canExport, isAnalyzing, pendingCount }) {
     const [showExport, setShowExport] = useState(false);
@@ -22,7 +23,7 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
     return (
         <header className="header">
             <div className="header-left">
-                <div className="logo">TK</div>
+                <img src={logoIcon} className="logo" alt="TetraKey" />
                 <div className="header-title-row">
                     <h1>TetraKey</h1>
                     <span className="subtitle">Musical Key Detection</span>

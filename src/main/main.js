@@ -5,6 +5,12 @@ const fs = require('fs');
 let mainWindow;
 
 function createWindow() {
+    // Set branding
+    if (process.platform === 'win32') {
+        app.setAppUserModelId('com.tetrakey.app');
+    }
+    app.setName('TetraKey');
+
     mainWindow = new BrowserWindow({
         width: 1200,
         height: 800,
@@ -12,6 +18,7 @@ function createWindow() {
         minHeight: 600,
         backgroundColor: '#0a0a0f',
         titleBarStyle: 'hidden',
+        icon: path.join(__dirname, '../../assets/icon.png'),
         // titleBarOverlay removed for custom controls
         frame: false, // Frameless
         webPreferences: {
@@ -34,6 +41,17 @@ function createWindow() {
         }
     });
     ipcMain.on('window-close', () => mainWindow?.close());
+
+    // Icon generation helper
+    ipcMain.on('save-icon', (event, base64Data) => {
+        const data = base64Data.replace(/^data:image\/png;base64,/, "");
+        try {
+            fs.writeFileSync(path.join(__dirname, '../../assets/icon.png'), data, 'base64');
+            console.log('Icon saved to assets/icon.png');
+        } catch (err) {
+            console.error('Failed to save icon:', err);
+        }
+    });
 
     // Load the Vite dev server in development, or the built files in production
     if (process.env.NODE_ENV !== 'production') {
