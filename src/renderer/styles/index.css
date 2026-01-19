@@ -887,7 +887,7 @@ body {
 /* Chromagram */
 .chromagram-container {
   background: var(--bg-primary);
-  border-radius: 0;
+  border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--border-color);
   position: relative;
@@ -907,7 +907,7 @@ body {
   right: 16px;
   background: rgba(10, 10, 15, 0.95);
   border: 1px solid var(--border-color);
-  border-radius: 0;
+  border-radius: var(--radius-md);
   padding: 12px 16px;
   pointer-events: none;
   backdrop-filter: blur(8px);
@@ -982,19 +982,23 @@ body {
 }
 
 .theme-trigger {
-  width: 48px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
+  padding: 4px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  transition: all 0.2s ease;
 }
 
 .theme-trigger:hover {
   border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
 }
 
 .theme-popup {
@@ -1002,24 +1006,28 @@ body {
   top: 100%;
   right: 0;
   margin-top: 4px;
-  background: var(--bg-card);
+  background: rgba(18, 18, 26, 0.95);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border-color);
-  padding: 6px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
+  border-radius: var(--radius-md);
+  padding: 8px;
+  display: flex;
+  gap: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   z-index: 1000;
-  min-width: 80px;
+  width: auto;
+  min-width: unset;
 }
 
 .theme-option {
-  width: 36px;
-  height: 20px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
   padding: 0;
+  overflow: hidden;
   display: block;
 }
 
@@ -1031,38 +1039,22 @@ body {
 .theme-swatch-icon {
   width: 100%;
   height: 100%;
+  border-radius: 6px;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.2);
 }
 
-/* Educational Tip */
-.analysis-tip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(139, 92, 246, 0.08);
-  border: 1px solid rgba(139, 92, 246, 0.2);
-  border-radius: 0;
-  padding: 14px 18px;
-  margin-top: 8px;
-}
-
-.tip-icon {
-  font-size: 10px;
-  font-weight: 700;
-  flex-shrink: 0;
-  background: var(--accent-gradient);
-  padding: 4px 8px;
-  border-radius: 0;
-  color: white;
-}
-
-.tip-text {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.tip-text strong {
-  color: var(--accent-primary);
+/* Export Dropdown Carrot */
+.export-dropdown::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 14px;
+  width: 10px;
+  height: 10px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  border-left: 1px solid var(--border-color);
+  transform: rotate(45deg);
 }
 
 /* Details Button */
@@ -1238,6 +1230,7 @@ body {
   transition: width 0.3s ease;
   border-radius: 0;
 }
+
 /* Modal Chips */
 .modal-chip {
   position: relative;
@@ -1260,7 +1253,7 @@ body {
   background: rgba(255, 255, 255, 0.08);
   border-color: var(--border-hover);
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .modal-chip.info {
@@ -1291,13 +1284,13 @@ body {
 .camelot-badge {
   transition: all 0.2s ease;
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .camelot-badge:hover {
   transform: translateY(-2px);
   filter: brightness(1.15);
-  box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
 }
 
 .btn-details {
@@ -1321,7 +1314,7 @@ body {
   border-color: var(--border-hover);
   color: var(--text-primary);
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 
 .file-icon {
@@ -1352,114 +1345,5 @@ body {
 }
 
 .info-chip {
-  position: relative; 
+  position: relative;
 }
-
-
-/* Refined UI Updates */
-.analysis-tip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
-  margin-top: 16px;
-}
-
-.tip-icon {
-  height: 34px;
-  min-width: 48px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-gradient);
-  color: white;
-  font-weight: 700;
-  font-size: 13px;
-  padding: 0 12px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-}
-
-.theme-trigger {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-  padding: 4px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.theme-trigger:hover {
-  border-color: var(--border-hover);
-  background: var(--bg-card-hover);
-  transform: translateY(-1px);
-}
-
-.theme-swatch-icon {
-  width: 100%;
-  height: 100%;
-  border-radius: 4px;
-  box-shadow: 0 0 4px rgba(0,0,0,0.2);
-}
-
-
-/* Chromagram Refinement */
-.chromagram-container {
-    border-radius: var(--radius-md) !important;
-    border: 1px solid var(--border-color);
-}
-
-
-/* Chromagram Tooltip Rounding */
-.chroma-tooltip {
-    border-radius: var(--radius-md) !important;
-}
-
-
-/* Theme Popup Refinement */
-.theme-popup {
-    display: flex !important;
-    gap: 8px !important;
-    border-radius: var(--radius-md) !important;
-    padding: 8px !important;
-    grid-template-columns: none !important;
-    width: auto !important;
-    min-width: unset !important;
-    background: rgba(18, 18, 26, 0.95);
-    backdrop-filter: blur(12px);
-}
-
-.theme-option {
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 8px !important;
-    overflow: hidden;
-}
-
-.theme-swatch-icon {
-    border-radius: 6px !important;
-}
-
-
-/* Export Dropdown Carrot */
-.export-dropdown::before {
-    content: '';
-    position: absolute;
-    top: -6px;
-    right: 14px;
-    width: 10px;
-    height: 10px;
-    background: var(--bg-secondary);
-    border-top: 1px solid var(--border-color);
-    border-left: 1px solid var(--border-color);
-    transform: rotate(45deg);
-}
-
