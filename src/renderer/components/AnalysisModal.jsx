@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { CAMELOT_COLORS, getCompatibleKeys } from '../../shared/keyMappings';
+import { CAMELOT_COLORS, getCompatibleKeys, MUSICAL_KEYS } from '../../shared/keyMappings';
+import Tooltip from './Tooltip';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -55,9 +56,13 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
     const [hoveredEnergy, setHoveredEnergy] = useState(null);
     const [colorPalette, setColorPalette] = useState('default');
     const [legendHover, setLegendHover] = useState(null);
+    const [activePopup, setActivePopup] = useState(null);
 
     const palette = COLOR_PALETTES[colorPalette];
     const lp = 40, bp = 30, tp = 10, rp = 15;
+
+    // Close popups on outside click is now handled by the modal container click handler
+
 
     // Draw chromagram
     useEffect(() => {
@@ -241,11 +246,13 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
 
     return (
         <div className="modal-overlay" onClick={onClose}>
-            <div className="modal-content analysis-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-content analysis-modal" onClick={(e) => {
+                e.stopPropagation();
+                setActivePopup(null);
+            }}>
                 <div className="modal-header">
                     <div className="modal-title">
                         <h2>Detailed Analysis</h2>
-                        <p className="modal-filename" title={file.name}>{file.name}</p>
                     </div>
                     <button className="modal-close" onClick={onClose}>×</button>
                 </div>
@@ -254,49 +261,174 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                     {keyInfo && (
                         <div className="analysis-result-card">
                             <div className="result-key">
-                                <div className="result-camelot" style={{ backgroundColor: bgColor }}>{keyInfo.camelot}</div>
-                                <div className="result-info">
-                                    <div className="result-key-name">{keyInfo.display}</div>
-                                    <div className="result-notation">Open Key: {keyInfo.openKey} • Confidence: {keyInfo.confidence}%</div>
+                                <div className="result-camelot" style={{ backgroundColor: bgColor, flexDirection: 'column', gap: '0', borderRadius: '12px', width: '68px', height: '68px', minWidth: '68px' }}>
+                                    <span style={{ fontSize: (keyInfo.key.length + (keyInfo.mode === 'minor' ? 1 : 0)) > 2 ? '28px' : '36px', lineHeight: '1', fontWeight: '700' }}>{keyInfo.key}{keyInfo.mode === 'minor' ? 'm' : ''}</span>
+                                </div>
+                                <div className="result-info" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '4px', minWidth: 0 }}>
+
+                                    <div className="result-filename" style={{
+                                        fontSize: '13px',
+                                        fontWeight: '500',
+                                        color: 'var(--text-secondary)',
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        marginBottom: '4px',
+                                        textAlign: 'left'
+                                    }} title={file.name}>
+                                        {file.name}
+                                    </div>
+
+                                    <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: '8px', alignItems: 'center' }}>
+
+                                        <div
+                                            className="modal-chip info"
+                                            onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'camelot' ? null : 'camelot'); }}
+                                            title=""
+                                        >
+                                            <span>{keyInfo.camelot}</span>
+                                            <span className="modal-chip-separator">•</span>
+                                            <span>{keyInfo.openKey}</span>
+                                            {activePopup === 'camelot' && (
+                                                <Tooltip>
+                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Harmonic Mixing</strong>
+                                                    <div style={{ color: '#a1a1aa' }}>
+                                                        Camelot and Open Key codes. Tracks with similar numbers mix harmonically.
+                                                    </div>
+                                                </Tooltip>
+                                            )}
+                                        </div>
+
+                                        <div
+                                            className="modal-chip confidence"
+                                            onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'confidence' ? null : 'confidence'); }}
+                                            title=""
+                                            style={{
+                                                color: keyInfo.confidence > 80 ? 'var(--success)' : 'var(--text-secondary)',
+                                                fontWeight: '600'
+                                            }}
+                                        >
+                                            {keyInfo.confidence}%
+                                            {activePopup === 'confidence' && (
+                                                <Tooltip>
+                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Detection Confidence</strong>
+                                                    <div style={{ color: '#a1a1aa' }}>
+                                                        How certain the algorithm is about this key. &gt;80% is very reliable.
+                                                    </div>
+                                                </Tooltip>
+                                            )}
+                                        </div>
+
+                                        {compatibleKeys.length > 0 && (
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '8px',
+                                                    marginLeft: '4px',
+                                                    cursor: 'pointer',
+                                                    position: 'relative'
+                                                }}
+                                                onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'mix' ? null : 'mix'); }}
+                                            >
+                                                <span className="mix-label" style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>Mix:</span>
+                                                {compatibleKeys.filter(k => k !== keyInfo.camelot).map(k => {
+                                                    const match = MUSICAL_KEYS.find(mk => mk.camelot === k);
+                                                    const label = match ? `${match.key}${match.mode === 'minor' ? 'm' : ''}` : k;
+                                                    const color = CAMELOT_COLORS[k] || '#6366f1';
+                                                    return (
+                                                        <span
+                                                            key={k}
+                                                            className="compatible-key"
+                                                            style={{
+                                                                backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                                                                border: `1px solid ${color}`,
+                                                                color: color,
+                                                                width: '32px',
+                                                                minWidth: '32px',
+                                                                height: '32px',
+                                                                padding: 0,
+                                                                textShadow: `0 0 10px ${color}60`,
+                                                                fontWeight: '800',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                borderRadius: '8px',
+                                                                flex: '0 0 32px'
+                                                            }}
+                                                        >
+                                                            <span style={{ fontSize: label.length > 2 ? '10px' : '12px' }}>{label}</span>
+                                                        </span>
+                                                    );
+                                                })}
+                                                {activePopup === 'mix' && (
+                                                    <Tooltip>
+                                                        <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Compatible Keys</strong>
+                                                        <div style={{ color: '#a1a1aa' }}>
+                                                            These keys are harmonically compatible with {keyInfo.key}{keyInfo.mode === 'minor' ? 'm' : ''}. Good for mixing!
+                                                        </div>
+                                                    </Tooltip>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        <div
+                                            className="modal-chip"
+                                            onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'tip' ? null : 'tip'); }}
+                                            style={{
+                                                width: '34px',
+                                                padding: 0,
+                                                justifyContent: 'center',
+                                                fontSize: '14px',
+                                                fontWeight: 'bold',
+                                                background: activePopup === 'tip' ? 'rgba(255,255,255,0.1)' : undefined
+                                            }}
+                                        >
+                                            ?
+                                            {activePopup === 'tip' && (
+                                                <Tooltip>
+                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Analysis Tip</strong>
+                                                    <div style={{ color: '#a1a1aa' }}>
+                                                        Bright bands = strong pitches. The detected key shows the most prominent notes.
+                                                    </div>
+                                                </Tooltip>
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            {compatibleKeys.length > 0 && (
-                                <div className="compatible-keys">
-                                    <span className="compatible-label">Harmonic mix:</span>
-                                    {compatibleKeys.filter(k => k !== keyInfo.camelot).map(k => (
-                                        <span key={k} className="compatible-key" style={{ backgroundColor: CAMELOT_COLORS[k] || '#6366f1' }}>{k}</span>
-                                    ))}
-                                </div>
-                            )}
                         </div>
                     )}
 
-                    <div className="color-theme-selector">
-                        <span className="theme-label">Color Theme:</span>
-                        <div className="theme-options">
-                            {Object.entries(COLOR_PALETTES).map(([k, t]) => (
-                                <button key={k} className={`theme-btn ${colorPalette === k ? 'active' : ''}`} onClick={() => setColorPalette(k)} title={t.name}>
-                                    <span className="theme-swatch" style={{ background: t.gradient }}></span>
-                                    <span className="theme-name">{t.name.split(' ')[0]}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </div>
 
                     <div className="analysis-section">
                         <div className="section-header">
-                            <h3>Pitch Class Distribution</h3>
-                            <span className="section-hint">Hover bars to highlight chromagram</span>
-                        </div>
-                        <div className="bar-chart-container">
-                            <canvas ref={barRef} width={660} height={140} className="bar-canvas" onMouseMove={handleBarMove} onMouseLeave={() => setHoveredNote(null)} />
-                        </div>
-                    </div>
-
-                    <div className="analysis-section">
-                        <div className="section-header">
-                            <h3>Chromagram Over Time</h3>
-                            <span className="section-hint">Hover to explore</span>
+                            <div className="header-left">
+                                <h3>Chromagram Over Time</h3>
+                            </div>
+                            <div className="theme-icon-dropdown" style={{ position: 'relative' }}>
+                                <div
+                                    className="theme-trigger"
+                                    onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'theme' ? null : 'theme'); }}
+                                    title={COLOR_PALETTES[colorPalette].name}
+                                >
+                                    <div className="theme-swatch-icon" style={{ background: COLOR_PALETTES[colorPalette].gradient }}></div>
+                                </div>
+                                {activePopup === 'theme' && (
+                                    <div className="theme-popup">
+                                        {Object.entries(COLOR_PALETTES).map(([k, t]) => (
+                                            <div
+                                                key={k}
+                                                className={`theme-option ${colorPalette === k ? 'active' : ''}`}
+                                                onClick={() => { setColorPalette(k); setActivePopup(null); }}
+                                                title={t.name}
+                                            >
+                                                <div className="theme-swatch-icon" style={{ background: t.gradient }}></div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
                         <div className="chromagram-container">
                             <canvas ref={chromaRef} width={660} height={280} className="chromagram-canvas" onMouseMove={handleChromaMove} onMouseLeave={() => { setHoveredNote(null); setHoveredTime(null); setHoveredEnergy(null); }} />
@@ -317,15 +449,17 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                         </div>
                     </div>
 
-                    <div className="analysis-tip">
-                        <span className="tip-icon">TIP</span>
-                        <span className="tip-text"><strong>Tip:</strong> Bright bands = strong pitches. The detected key shows the most prominent notes.</span>
+                    <div className="analysis-section">
+                        <div className="section-header">
+                            <h3>Pitch Class Distribution</h3>
+                        </div>
+                        <div className="bar-chart-container">
+                            <canvas ref={barRef} width={660} height={140} className="bar-canvas" onMouseMove={handleBarMove} onMouseLeave={() => setHoveredNote(null)} />
+                        </div>
                     </div>
                 </div>
 
-                <div className="modal-footer">
-                    <button className="btn btn-secondary" onClick={onClose}>Close</button>
-                </div>
+
             </div>
         </div>
     );

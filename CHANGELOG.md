@@ -1,3 +1,29 @@
+# Patch Notes - v1.2.0 (Detailed Analysis & Tooltip Refinement)
+
+## ✨ UI Polish & Component Standardization
+- **Analysis Modal Overhaul**:
+  - **Compact Layout**: Moved filename to the body for a tighter, cleaner header.
+  - **Interactive Chips**: Standardized "Key", "Confidence", and "Mix" chips with uniform height, premium hover effects, and crisp typography.
+  - **Smart Layout**: Organized info into a balanced two-line structure within the card.
+  - **Custom Scrollbar**: Applied the sleek application scrollbar to the modal for consistency.
+
+- **Intelligent Tooltips**:
+  - **Always On Top**: Solved z-index stacking issues to ensure tooltips float above all content (including List items and Chromagram).
+  - **Interactive**: You can now select and copy text inside tooltips without them closing.
+  - **Easy Dismiss**: Clicking anywhere in the app closes active tooltips.
+  - **Unified Design**: Ported the modal's premium dark tooltip style to the main file list icons and badges.
+
+- **List View Polish**:
+  - **Consistent Interactions**: Applied the same "lift-and-glow" hover effects to the File List icons and Key Badges.
+  - **Stacking Fixes**: Fixed list item z-indexing so popups don't get clipped by subsequent rows.
+
+### 🎨 Visual Refinements
+- **Mix Keys**: Improved readability with transparent backgrounds, colored borders, and larger spacing. No more "crammed" look!
+- **UI Logic**: Moved "Tip" to a compact help icon (`?`) in the header.
+- **Styling**: Rounded corners for Chromagram, Color Selector, and Tooltips.
+- **Export Menu**: Added click-outside-to-close and a visual caret for better UX.
+- **Theme Selector**: Refined to a single row of rounded square swatches.
+
 # Patch Notes - v1.1.0 (UI Polish Update)
 
 ## ✨ New Features & UI Overhaul

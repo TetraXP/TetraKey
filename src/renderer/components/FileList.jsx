@@ -51,18 +51,19 @@ export default function FileList({ files, onShowDetails }) {
                         {file.status === 'done' && file.keyInfo && (
                             <>
                                 <button
-                                    className="btn-details"
+                                    className="btn-details modal-chip"
                                     onClick={() => onShowDetails(file)}
                                     title="View detailed analysis"
                                 >
-                                    📊 Details
+                                    📊
                                 </button>
                                 <KeyDisplay keyInfo={file.keyInfo} />
                             </>
                         )}
                     </div>
                 </div>
-            ))}
-        </div>
+            ))
+            }
+        </div >
     );
 }

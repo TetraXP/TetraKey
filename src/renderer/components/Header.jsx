@@ -1,7 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 export default function Header({ onSelectFolder, onExport, onStopAnalysis, onClearQueue, fileCount, canExport, isAnalyzing, pendingCount }) {
     const [showExport, setShowExport] = useState(false);
+    const exportRef = useRef(null);
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (exportRef.current && !exportRef.current.contains(event.target)) {
+                setShowExport(false);
+            }
+        }
+
+        if (showExport) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showExport]);
 
     return (
         <header className="header">
@@ -28,7 +44,7 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
                     </button>
                 )}
 
-                <div className="export-menu">
+                <div className="export-menu" ref={exportRef}>
                     <button
                         className={`header-btn ${showExport ? 'active' : ''}`}
                         onClick={() => setShowExport(!showExport)}

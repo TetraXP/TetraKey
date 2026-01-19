@@ -1,6 +1,6 @@
 {
   "name": "tetrakey",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Modern musical key detection for DJs - Drag, drop, and discover the key of your tracks",
   "main": "src/main/main.js",
   "scripts": {
