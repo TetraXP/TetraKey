@@ -43,5 +43,6 @@
     "mac": {
       "target": "dmg"
     }
-  }
+  },
+  "license": "MIT"
 }

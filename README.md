@@ -50,16 +50,6 @@ npx electron .
 - **FFmpeg WASM** - Audio decoding in browser
 - **Goertzel Algorithm** - Pitch detection
 
-## Development
-
-```bash
-# Run dev server (hot reload)
-npm run dev
-
-# In another terminal, start Electron
-npx electron .
-```
-
 ## License
 
-Private repository.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
