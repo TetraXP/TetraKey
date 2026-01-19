@@ -300,7 +300,7 @@ export default function App() {
                         </div>
                     )}
                 </div>
-                <div className="footer-version" onClick={() => setShowChangelog(true)}>v1.2.2</div>
+                <div className="footer-version" onClick={() => setShowChangelog(true)}>v1.2.3</div>
             </footer>
 
             {/* Analysis Modal */}

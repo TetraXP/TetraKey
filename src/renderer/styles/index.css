@@ -84,7 +84,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0 0 16px;
+  padding: 0 0 0 8px;
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-color);
   -webkit-app-region: drag;
@@ -139,8 +139,8 @@ body {
 }
 
 .logo {
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   background: transparent;
   display: block;
   object-fit: contain;

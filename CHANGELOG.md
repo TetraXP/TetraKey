@@ -1,3 +1,8 @@
+# Patch Notes - v1.2.3 (Final UI Polish)
+## ✨ Visual Adjustments
+- **Header Icon**: Optimized logo sizing and spacing for perfect alignment.
+- **Cleanup**: Consolidated help resources and removed redundant buttons.
+
 # Patch Notes - v1.2.2 (UI Cleanup & Polish)
 ## ✨ Polish & Enhancements
 - **Chromagram Upgrades**: Added "Magma" high-contrast palette and a helpful analysis tip button in the header.
