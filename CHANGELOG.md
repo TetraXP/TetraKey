@@ -21,7 +21,7 @@
 - **Mix Keys**: Improved readability with transparent backgrounds, colored borders, and larger spacing. No more "crammed" look!
 - **UI Logic**: Moved "Tip" to a compact help icon (`?`) in the header.
 - **Styling**: Rounded corners for Chromagram, Color Selector, and Tooltips.
-- **Export Menu**: Added click-outside-to-close and a visual caret for better UX.
+- **Export Menu**: Added click-outside-to-close behavior, visual caret, and refined labeling.
 - **Theme Selector**: Refined to a single row of rounded square swatches.
 
 # Patch Notes - v1.1.0 (UI Polish Update)

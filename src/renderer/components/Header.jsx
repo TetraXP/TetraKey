@@ -57,10 +57,10 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
                     {showExport && canExport && (
                         <div className="export-dropdown">
                             <button onClick={() => { onExport('csv'); setShowExport(false); }}>
-                                Export as CSV
+                                Export (CSV)
                             </button>
                             <button onClick={() => { onExport('json'); setShowExport(false); }}>
-                                Export as JSON
+                                Export (JSON)
                             </button>
                         </div>
                     )}

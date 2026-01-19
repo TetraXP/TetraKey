@@ -280,7 +280,7 @@ export default function App() {
                         </div>
                     )}
                 </div>
-                <div>TetraKey v1.0.0</div>
+                <div>TetraKey v1.2.0</div>
             </footer>
 
             {/* Analysis Modal */}
