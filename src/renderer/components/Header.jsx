@@ -7,9 +7,9 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
         <header className="header">
             <div className="header-left">
                 <div className="logo">TK</div>
-                <div className="header-title">
+                <div className="header-title-row">
                     <h1>TetraKey</h1>
-                    <p>Musical Key Detection</p>
+                    <span className="subtitle">Musical Key Detection</span>
                 </div>
             </div>
 
@@ -23,22 +23,19 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
 
                 {/* Clear completed - only show when has files */}
                 {fileCount > 0 && !isAnalyzing && pendingCount === 0 && (
-                    <button className="btn btn-icon" onClick={onClearQueue} title="Clear all files">
+                    <button className="header-btn" onClick={onClearQueue} title="Clear all files">
                         🗑️
                     </button>
                 )}
 
-                <button className="btn btn-secondary" onClick={onSelectFolder}>
-                    📁 Select Folder
-                </button>
-
                 <div className="export-menu">
                     <button
-                        className="btn btn-primary"
+                        className={`header-btn ${showExport ? 'active' : ''}`}
                         onClick={() => setShowExport(!showExport)}
                         disabled={!canExport}
+                        title="Export Results"
                     >
-                        💾 Export
+                        💾
                     </button>
 
                     {showExport && canExport && (
@@ -51,6 +48,18 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
                             </button>
                         </div>
                     )}
+                </div>
+
+                <div className="window-controls">
+                    <button className="btn-win" onClick={() => window.electronAPI?.minimize()} title="Minimize">
+                        <svg width="10" height="1" viewBox="0 0 10 1"><path d="M0 0h10v1H0z" fill="currentColor" /></svg>
+                    </button>
+                    <button className="btn-win" onClick={() => window.electronAPI?.maximize()} title="Maximize">
+                        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0h10v10H0V0zm1 1v8h8V1H1z" fill="currentColor" /></svg>
+                    </button>
+                    <button className="btn-win btn-close" onClick={() => window.electronAPI?.close()} title="Close">
+                        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 0L0 1l4 4-4 4 1 1 4-4 4 4 1-1-4-4 4-4-1-1-4 4-1-1z" fill="currentColor" /></svg>
+                    </button>
                 </div>
             </div>
         </header>

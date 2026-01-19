@@ -11,14 +11,29 @@ function createWindow() {
         minWidth: 800,
         minHeight: 600,
         backgroundColor: '#0a0a0f',
-        titleBarStyle: 'hiddenInset',
-        frame: true,
+        titleBarStyle: 'hidden',
+        // titleBarOverlay removed for custom controls
+        frame: false, // Frameless
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
             preload: path.join(__dirname, '../preload/preload.js'),
         },
     });
+
+    // Remove the menu bar completely
+    mainWindow.setMenu(null);
+
+    // Window Controls IPC
+    ipcMain.on('window-min', () => mainWindow?.minimize());
+    ipcMain.on('window-max', () => {
+        if (mainWindow?.isMaximized()) {
+            mainWindow.unmaximize();
+        } else {
+            mainWindow?.maximize();
+        }
+    });
+    ipcMain.on('window-close', () => mainWindow?.close());
 
     // Load the Vite dev server in development, or the built files in production
     if (process.env.NODE_ENV !== 'production') {
@@ -64,35 +79,56 @@ ipcMain.handle('select-folder', async () => {
     return result.filePaths[0];
 });
 
-// Get audio files from a folder
-ipcMain.handle('get-audio-files', async (event, folderPath) => {
+// Scan folder and stream audio files to renderer
+ipcMain.handle('scan-folder', async (event, folderPath) => {
     const audioExtensions = ['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.aiff', '.aif'];
 
-    try {
-        const files = fs.readdirSync(folderPath);
-        const audioFiles = files
-            .filter(file => {
-                const ext = path.extname(file).toLowerCase();
-                return audioExtensions.includes(ext);
-            })
-            .map(file => ({
-                name: file,
-                path: path.join(folderPath, file),
-            }));
+    // Read directory asynchronously
+    fs.readdir(folderPath, { withFileTypes: true }, (err, dirents) => {
+        if (err) {
+            console.error('Error reading folder:', err);
+            return;
+        }
 
-        return audioFiles;
-    } catch (error) {
-        console.error('Error reading folder:', error);
-        return [];
-    }
+        const BATCH_SIZE = 50;
+        let batch = [];
+
+        // Stream files in batches
+        for (const dirent of dirents) {
+            if (dirent.isFile()) {
+                const ext = path.extname(dirent.name).toLowerCase();
+                if (audioExtensions.includes(ext)) {
+                    batch.push({
+                        name: dirent.name,
+                        path: path.join(folderPath, dirent.name)
+                    });
+
+                    if (batch.length >= BATCH_SIZE) {
+                        mainWindow.webContents.send('scan-progress', batch);
+                        batch = [];
+                    }
+                }
+            }
+        }
+
+        // Send remaining files
+        if (batch.length > 0) {
+            mainWindow.webContents.send('scan-progress', batch);
+        }
+
+        // Signal completion (send empty batch)
+        mainWindow.webContents.send('scan-progress', []);
+    });
+
+    return true; // Scan started
 });
 
 // Read file as buffer for audio processing
 ipcMain.handle('read-file', async (event, filePath) => {
     try {
         const buffer = fs.readFileSync(filePath);
-        // Convert to Uint8Array for transfer
-        return Array.from(buffer);
+        // Return buffer directly - Electron handles serialization
+        return buffer;
     } catch (error) {
         console.error('Error reading file:', error);
         return null;

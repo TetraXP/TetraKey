@@ -9,6 +9,7 @@ export default function App() {
     const [files, setFiles] = useState([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
+    const [showBatchProgress, setShowBatchProgress] = useState(false);
 
     // Get counts for stats
     const completedCount = files.filter(f => f.status === 'done').length;
@@ -18,6 +19,7 @@ export default function App() {
     // Add files to the queue
     const handleFilesAdded = useCallback((newFiles) => {
         setFiles(prev => [...prev, ...newFiles]);
+        setShowBatchProgress(true);
     }, []);
 
     // Select folder for batch analysis
@@ -30,19 +32,34 @@ export default function App() {
         const folderPath = await window.electronAPI.selectFolder();
         if (!folderPath) return;
 
-        const audioFiles = await window.electronAPI.getAudioFiles(folderPath);
+        // Start scanning - main process will stream results
+        await window.electronAPI.scanFolder(folderPath);
+    }, []);
 
-        const newFiles = audioFiles.map(file => ({
-            id: `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-            name: file.name,
-            path: file.path,
-            status: 'pending',
-            key: null,
-        }));
+    // Listen for scan progress from main process
+    useEffect(() => {
+        if (!window.electronAPI) return;
 
-        if (newFiles.length > 0) {
+        const handleScanProgress = (filesBatch) => {
+            if (!filesBatch || filesBatch.length === 0) return;
+
+            const newFiles = filesBatch.map(file => ({
+                id: `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                name: file.name,
+                path: file.path,
+                status: 'pending',
+                key: null,
+            }));
+
             setFiles(prev => [...prev, ...newFiles]);
-        }
+            setShowBatchProgress(true);
+        };
+
+        window.electronAPI.onScanProgress(handleScanProgress);
+
+        return () => {
+            window.electronAPI.removeScanListener();
+        };
     }, []);
 
     // Process next file in queue
@@ -173,7 +190,17 @@ export default function App() {
     const handleClearQueue = useCallback(() => {
         setFiles([]);
         setSelectedFile(null);
+        setShowBatchProgress(false);
     }, []);
+
+    // Dismiss progress bar and stop if running
+    const handleDismissProgress = useCallback(() => {
+        if (isAnalyzing) {
+            setFiles(prev => prev.filter(f => f.status === 'done' || f.status === 'error'));
+            setIsAnalyzing(false);
+        }
+        setShowBatchProgress(false);
+    }, [isAnalyzing]);
 
     return (
         <div className="app">
@@ -203,19 +230,31 @@ export default function App() {
                         </h2>
                     </div>
 
-                    {isAnalyzing && pendingCount > 0 && (
-                        <div className="batch-progress">
-                            <div className="batch-progress-header">
-                                <span className="batch-progress-text">Batch Analysis</span>
-                                <span className="batch-progress-count">
-                                    {completedCount + errorCount} / {files.length}
-                                </span>
-                            </div>
-                            <div className="progress-bar">
-                                <div
-                                    className="progress-bar-fill"
-                                    style={{ width: `${((completedCount + errorCount) / files.length) * 100}%` }}
-                                />
+                    {files.length > 0 && (
+                        <div className={`batch-progress-container ${showBatchProgress ? 'visible' : ''}`}>
+                            <div className="batch-progress">
+                                <div className="batch-progress-header">
+                                    <div className="batch-info">
+                                        <span className="batch-progress-text">Batch Analysis</span>
+                                        <span className="batch-separator">•</span>
+                                        <span className="batch-progress-count">
+                                            {completedCount + errorCount} / {files.length}
+                                        </span>
+                                    </div>
+                                    <button
+                                        className="progress-close-btn"
+                                        onClick={handleDismissProgress}
+                                        title="Hide progress"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                                <div className="progress-bar">
+                                    <div
+                                        className="progress-bar-fill"
+                                        style={{ width: `${files.length ? ((completedCount + errorCount) / files.length) * 100 : 0}%` }}
+                                    />
+                                </div>
                             </div>
                         </div>
                     )}

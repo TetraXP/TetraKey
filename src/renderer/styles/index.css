@@ -58,63 +58,156 @@ body {
 }
 
 /* App Container */
+/* App Container */
 .app {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  padding: 20px;
-  gap: 20px;
+  padding: 0;
+  /* Removing padding for frameless window */
+  background: var(--bg-app);
 }
 
+/* Main Content Wrapper */
+.main-content {
+  flex: 1;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+/* Header */
 /* Header */
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px;
+  padding: 0 0 0 16px;
   background: var(--bg-card);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-bottom: 1px solid var(--border-color);
   -webkit-app-region: drag;
+  position: relative;
+  z-index: 1000;
+  height: 48px;
+}
+
+/* Make buttons clickable in drag region */
+.header button,
+.header-actions button {
+  -webkit-app-region: no-drag;
+}
+
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-left: 0;
+  height: 48px;
+}
+
+.btn-win {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-app-region: no-drag;
+}
+
+.btn-win:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.btn-win.btn-close:hover {
+  background: #e81123;
+  color: white;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .logo {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   background: var(--accent-gradient);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 14px;
 }
 
-.header-title h1 {
-  font-size: 20px;
+.header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-title-row h1 {
+  font-size: 16px;
   font-weight: 600;
+  margin: 0;
   background: var(--accent-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-.header-title p {
-  font-size: 12px;
-  color: var(--text-muted);
+.header-title-row .subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-color);
+  line-height: 1.2;
 }
 
 .header-actions {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
   -webkit-app-region: no-drag;
+}
+
+.header-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--text-secondary);
+  -webkit-app-region: no-drag;
+}
+
+.header-btn:hover,
+.header-btn.active {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.header-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: transparent;
 }
 
 /* Buttons */
@@ -493,7 +586,7 @@ body {
   border-radius: var(--radius-md);
   padding: 8px;
   min-width: 150px;
-  z-index: 500;
+  z-index: 9999;
   box-shadow: var(--shadow-lg);
 }
 
@@ -523,8 +616,7 @@ body {
   padding: 12px 20px;
   background: var(--bg-card);
   backdrop-filter: blur(20px);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-top: 1px solid var(--border-color);
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -1047,4 +1139,101 @@ body {
 
 .analysis-modal .modal-footer {
   padding: 18px 28px;
+}
+
+/* Batch Progress Animation */
+.batch-progress-container {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, margin 0.3s ease;
+  margin-bottom: 0;
+}
+
+.batch-progress-container.visible {
+  max-height: 100px;
+  /* Reduced max-height requirement */
+  opacity: 1;
+  margin-bottom: 16px;
+  /* Reduced spacing below */
+}
+
+.batch-progress {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 0;
+  padding: 12px 16px;
+  /* Reduced interior padding */
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.batch-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  /* Reduced header gap */
+}
+
+.batch-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Increased gap slightly for better breathe between title and count */
+}
+
+.batch-progress-text {
+  font-weight: 500;
+  color: var(--text-primary);
+  font-size: 13px;
+  /* Slightly smaller */
+}
+
+.batch-separator {
+  display: none;
+  /* Removed dot separator for cleaner look */
+}
+
+.batch-progress-count {
+  font-family: 'JetBrains Mono', 'Menlo', monospace;
+  /* Ensure monospace */
+  color: var(--text-secondary);
+  font-size: 12px;
+  background: var(--bg-tertiary);
+  padding: 2px 6px;
+  border-radius: 0;
+}
+
+.progress-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 12px;
+}
+
+.progress-close-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.progress-bar {
+  height: 4px;
+  background: var(--bg-tertiary);
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--accent-gradient);
+  transition: width 0.3s ease;
+  border-radius: 0;
 }
