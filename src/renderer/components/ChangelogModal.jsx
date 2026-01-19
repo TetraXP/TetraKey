@@ -11,6 +11,17 @@ export default function ChangelogModal({ onClose }) {
                     <button className="modal-close" onClick={onClose}>×</button>
                 </div>
                 <div className="modal-body changelog-body">
+                    <h3>v1.2.2 - Final Polish</h3>
+                    <div className="changelog-section">
+                        <h4>✨ Polish & Enhancements</h4>
+                        <ul>
+                            <li><strong>Chromagram</strong>: Added "Magma" high-contrast palette.</li>
+                            <li><strong>UI Cleanup</strong>: Simplified legend and tooltips.</li>
+                            <li><strong>Fixes</strong>: Resolved z-index clipping issues.</li>
+                        </ul>
+                    </div>
+                    <hr className="divider" />
+
                     <h3>v1.2.1 - Performance & Polish</h3>
                     <div className="changelog-section">
                         <h4>🛠 Fixes & Improvements</h4>

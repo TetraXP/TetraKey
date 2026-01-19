@@ -1,3 +1,9 @@
+# Patch Notes - v1.2.2 (UI Cleanup & Polish)
+## ✨ Polish & Enhancements
+- **Chromagram Upgrades**: Added "Magma" high-contrast palette and a helpful analysis tip button in the header.
+- **UI Cleanup**: Simplifed the legend visuals and removed redundant help buttons.
+- **Bug Fixes**: Resolved z-index clipping issues for tooltips.
+
 # Patch Notes - v1.2.1 (Performance & Branding Fixes)
 
 ## 🛠 Fixes & Improvements

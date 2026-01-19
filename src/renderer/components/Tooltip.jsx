@@ -1,59 +1,39 @@
 import React, { useRef, useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const Tooltip = ({ children }) => {
-    const tooltipRef = useRef(null);
-    const [position, setPosition] = useState('bottom');
+    const anchorRef = useRef(null);
+    const [style, setStyle] = useState(null);
+    const [arrowStyle, setArrowStyle] = useState({});
 
     useLayoutEffect(() => {
-        if (tooltipRef.current) {
-            const rect = tooltipRef.current.getBoundingClientRect();
+        if (!anchorRef.current) return;
+
+        const updatePosition = () => {
+            const anchor = anchorRef.current.parentElement;
+            if (!anchor) return;
+
+            const rect = anchor.getBoundingClientRect();
             const viewportHeight = window.innerHeight;
 
-            // If dragging below the viewport, flip to top
-            if (rect.bottom > viewportHeight - 10) {
-                setPosition('top');
+            // Positioning logic
+            // Default to bottom unless near edge
+            let isTop = false;
+            if (rect.bottom > viewportHeight - 180) {
+                isTop = true;
             }
-        }
-    }, []);
 
-    const isTop = position === 'top';
-
-    // Arrow styles based on position
-    const arrowStyle = isTop
-        ? {
-            bottom: '-5px',
-            top: 'auto',
-            borderTop: 'none',
-            borderBottom: '1px solid #4a5568',
-            borderLeft: 'none',
-            borderRight: '1px solid #4a5568',
-            backgroundColor: '#2d3748'
-        }
-        : {
-            top: '-5px',
-            borderTop: '1px solid #4a5568',
-            borderLeft: '1px solid #4a5568',
-            backgroundColor: '#2d3748'
-        };
-
-    // Wrapper offset based on position
-    const wrapperStyle = isTop
-        ? { bottom: 'calc(100% + 10px)', top: 'auto', transform: 'translateX(-50%)' }
-        : { top: 'calc(100% + 10px)', transform: 'translateX(-50%)' };
-
-    return (
-        <div
-            ref={tooltipRef}
-            style={{
-                position: 'absolute',
-                left: '50%',
+            // Calculate Style
+            const css = {
+                position: 'fixed',
+                left: rect.left + rect.width / 2, // Center horizontally
+                zIndex: 99999, // Max z-index
                 backgroundColor: '#2d3748',
                 padding: '12px',
                 borderRadius: '8px',
                 fontSize: '12px',
                 width: '240px',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
-                zIndex: 9999,
                 border: '1px solid #4a5568',
                 textAlign: 'left',
                 lineHeight: '1.5',
@@ -62,10 +42,47 @@ const Tooltip = ({ children }) => {
                 pointerEvents: 'auto',
                 userSelect: 'text',
                 color: '#e2e8f0',
-                ...wrapperStyle
-            }}
-            onClick={(e) => e.stopPropagation()}
-        >
+            };
+
+            if (isTop) {
+                css.top = rect.top - 12;
+                css.transform = 'translate(-50%, -100%)';
+            } else {
+                css.top = rect.bottom + 12;
+                css.transform = 'translate(-50%, 0)';
+            }
+
+            setStyle(css);
+
+            // Arrow Style
+            setArrowStyle(isTop ? {
+                bottom: '-5px',
+                top: 'auto',
+                borderTop: 'none',
+                borderBottom: '1px solid #4a5568',
+                borderLeft: 'none',
+                borderRight: '1px solid #4a5568',
+                backgroundColor: '#2d3748'
+            } : {
+                top: '-5px',
+                borderTop: '1px solid #4a5568',
+                borderLeft: '1px solid #4a5568',
+                backgroundColor: '#2d3748'
+            });
+        };
+
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+        };
+    }, []);
+
+    const content = (
+        <div style={style} onClick={(e) => e.stopPropagation()}>
             {children}
             <div style={{
                 width: '10px',
@@ -75,8 +92,15 @@ const Tooltip = ({ children }) => {
                 marginLeft: '-5px',
                 transform: 'rotate(45deg)',
                 ...arrowStyle
-            }}></div>
+            }} />
         </div>
+    );
+
+    return (
+        <>
+            <span ref={anchorRef} style={{ display: 'none' }} />
+            {style && createPortal(content, document.body)}
+        </>
     );
 };
 

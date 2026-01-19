@@ -21,6 +21,18 @@ const COLOR_PALETTES = {
         },
         gradient: 'linear-gradient(to right, rgb(20, 10, 20), rgb(120, 40, 20), rgb(220, 120, 20), rgb(255, 220, 50))',
     },
+    magma: {
+        name: 'Magma (High Contrast)',
+        getColor: (v, h) => {
+            const i = Math.pow(v, 0.6);
+            // Approximation of Magma colormap
+            if (i < 0.2) return `rgb(${Math.floor(i * 80)}, 0, ${Math.floor(i * 150 + 20)})`; // Deep purple
+            if (i < 0.5) return `rgb(${Math.floor(50 + (i - 0.2) * 400)}, ${Math.floor(20 + (i - 0.2) * 100)}, ${Math.floor(80 + (i - 0.2) * 100)})`; // Purple to Red
+            if (i < 0.8) return `rgb(${Math.floor(170 + (i - 0.5) * 200)}, ${Math.floor(50 + (i - 0.5) * 350)}, ${Math.floor(110 - (i - 0.5) * 100)})`; // Red to Orange
+            return `rgb(255, ${Math.floor(155 + (i - 0.8) * 500)}, ${Math.floor(80 + (i - 0.8) * 800)})`; // Orange to Yellow
+        },
+        gradient: 'linear-gradient(to right, rgb(10,0,20), rgb(90,20,100), rgb(250,100,60), rgb(255,255,180))',
+    },
     viridis: {
         name: 'Viridis (Colorblind)',
         getColor: (v, h) => {
@@ -81,7 +93,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
 
         frames.forEach((frame, x) => {
             frame.forEach((v, p) => {
-                const hl = hoveredNote === p || (legendHover !== null && Math.abs(v - legendHover) < 0.15);
+                const hl = hoveredNote === p;
                 ctx.fillStyle = palette.getColor(v, hl);
                 ctx.fillRect(lp + x * fw, tp + (11 - p) * rh, Math.ceil(fw) + 1, Math.ceil(rh));
             });
@@ -206,37 +218,63 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
         }
     }, [chromagramData, hoveredNote]);
 
+    const rafRef = useRef(null);
+
     const handleChromaMove = useCallback((e) => {
         const canvas = chromaRef.current;
         if (!canvas || !chromagramData?.frames) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-        const cw = canvas.width - lp - rp, ch = canvas.height - bp - tp;
 
-        if (x >= lp && x <= canvas.width - rp && y >= tp && y <= canvas.height - bp) {
-            const rx = x - lp, ry = y - tp;
-            const fi = Math.floor((rx / cw) * chromagramData.frames.length);
-            const ni = 11 - Math.floor((ry / ch) * 12);
-            setHoveredNote(Math.max(0, Math.min(11, ni)));
-            setHoveredTime((rx / cw) * 30);
-            if (chromagramData.frames[fi]) setHoveredEnergy(Math.round(chromagramData.frames[fi][ni] * 100));
-        } else {
-            setHoveredNote(null); setHoveredTime(null); setHoveredEnergy(null);
-        }
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.clientX;
+        const clientY = e.clientY;
+
+        if (rafRef.current) return;
+
+        rafRef.current = requestAnimationFrame(() => {
+            const x = (clientX - rect.left) * (canvas.width / rect.width);
+            const y = (clientY - rect.top) * (canvas.height / rect.height);
+            const cw = canvas.width - lp - rp, ch = canvas.height - bp - tp;
+
+            if (x >= lp && x <= canvas.width - rp && y >= tp && y <= canvas.height - bp) {
+                const rx = x - lp, ry = y - tp;
+                const fi = Math.floor((rx / cw) * chromagramData.frames.length);
+                const ni = 11 - Math.floor((ry / ch) * 12);
+
+                const newNote = Math.max(0, Math.min(11, ni));
+                // Quantize time to 0.1s to reduce updates
+                const newTime = Number(((rx / cw) * 30).toFixed(1));
+
+                setHoveredNote(prev => prev !== newNote ? newNote : prev);
+                setHoveredTime(prev => prev !== newTime ? newTime : prev);
+
+                if (chromagramData.frames[fi]) {
+                    const newEnergy = Math.round(chromagramData.frames[fi][ni] * 100);
+                    setHoveredEnergy(prev => prev !== newEnergy ? newEnergy : prev);
+                }
+            } else {
+                setHoveredNote(null); setHoveredTime(null); setHoveredEnergy(null);
+            }
+            rafRef.current = null;
+        });
     }, [chromagramData]);
 
     const handleBarMove = useCallback((e) => {
         const canvas = barRef.current;
         if (!canvas) return;
+
+        const clientX = e.clientX;
         const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-        // Match the bar chart padding
-        const leftPad = 40, rightPad = 15;
-        const chartWidth = canvas.width - leftPad - rightPad;
-        const barWidth = chartWidth / 12;
-        const ni = Math.floor((x - leftPad) / barWidth);
-        setHoveredNote(ni >= 0 && ni < 12 ? ni : null);
+
+        // Simple debounce for bar chart is usually enough, but RAF is safer
+        requestAnimationFrame(() => {
+            const x = (clientX - rect.left) * (canvas.width / rect.width);
+            const leftPad = 40, rightPad = 15;
+            const chartWidth = canvas.width - leftPad - rightPad;
+            const barWidth = chartWidth / 12;
+            const ni = Math.floor((x - leftPad) / barWidth);
+            const newNote = ni >= 0 && ni < 12 ? ni : null;
+            setHoveredNote(prev => prev !== newNote ? newNote : prev);
+        });
     }, []);
 
     if (!file) return null;
@@ -291,9 +329,14 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                                             <span>{keyInfo.openKey}</span>
                                             {activePopup === 'camelot' && (
                                                 <Tooltip>
-                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Harmonic Mixing</strong>
-                                                    <div style={{ color: '#a1a1aa' }}>
-                                                        Camelot and Open Key codes. Tracks with similar numbers mix harmonically.
+                                                    <strong style={{ display: 'block', marginBottom: '8px', color: '#fff' }}>Harmonic Mixing Keys</strong>
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#a1a1aa', fontSize: '12px' }}>
+                                                        <div>
+                                                            <span style={{ color: '#c084fc', fontWeight: 600 }}>Camelot Code ({keyInfo.camelot})</span>: Adjacent numbers mix comfortably.
+                                                        </div>
+                                                        <div>
+                                                            <span style={{ color: '#22d3ee', fontWeight: 600 }}>Open Key ({keyInfo.openKey})</span>: Alternative notation.
+                                                        </div>
                                                     </div>
                                                 </Tooltip>
                                             )}
@@ -372,28 +415,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                                             </div>
                                         )}
 
-                                        <div
-                                            className="modal-chip"
-                                            onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'tip' ? null : 'tip'); }}
-                                            style={{
-                                                width: '34px',
-                                                padding: 0,
-                                                justifyContent: 'center',
-                                                fontSize: '14px',
-                                                fontWeight: 'bold',
-                                                background: activePopup === 'tip' ? 'rgba(255,255,255,0.1)' : undefined
-                                            }}
-                                        >
-                                            ?
-                                            {activePopup === 'tip' && (
-                                                <Tooltip>
-                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Analysis Tip</strong>
-                                                    <div style={{ color: '#a1a1aa' }}>
-                                                        Bright bands = strong pitches. The detected key shows the most prominent notes.
-                                                    </div>
-                                                </Tooltip>
-                                            )}
-                                        </div>
+
                                     </div>
                                 </div>
                             </div>
@@ -406,7 +428,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                             <div className="header-left">
                                 <h3>Chromagram Over Time</h3>
                             </div>
-                            <div className="theme-icon-dropdown" style={{ position: 'relative' }}>
+                            <div className="theme-icon-dropdown" style={{ position: 'relative', display: 'flex', gap: '8px', alignItems: 'center' }}>
                                 <div
                                     className="theme-trigger"
                                     onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'theme' ? null : 'theme'); }}
@@ -428,6 +450,26 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                                         ))}
                                     </div>
                                 )}
+
+                                <div
+                                    className="help-trigger"
+                                    onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'help' ? null : 'help'); }}
+                                    style={{
+                                        width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px',
+                                        cursor: 'pointer', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.1)'
+                                    }}
+                                >
+                                    ?
+                                    {activePopup === 'help' && (
+                                        <Tooltip>
+                                            <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Analysis Tip</strong>
+                                            <div style={{ color: '#a1a1aa' }}>
+                                                Bright bands = strong pitches. The detected key shows the most prominent notes.
+                                            </div>
+                                        </Tooltip>
+                                    )}
+                                </div>
                             </div>
                         </div>
                         <div className="chromagram-container">
@@ -442,9 +484,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                         </div>
                         <div className="chromagram-legend">
                             <span>Low</span>
-                            <div className="chromagram-gradient-interactive" style={{ background: palette.gradient }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setLegendHover((e.clientX - r.left) / r.width); }} onMouseLeave={() => setLegendHover(null)}>
-                                {legendHover !== null && <div className="legend-indicator" style={{ left: `${legendHover * 100}%` }} />}
-                            </div>
+                            <div className="chromagram-gradient-interactive" style={{ background: palette.gradient, cursor: 'default' }} />
                             <span>High</span>
                         </div>
                     </div>
