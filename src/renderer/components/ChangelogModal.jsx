@@ -11,6 +11,16 @@ export default function ChangelogModal({ onClose }) {
                     <button className="modal-close" onClick={onClose}>×</button>
                 </div>
                 <div className="modal-body changelog-body">
+                    <h3>v1.2.4 - Codebase Cleanup</h3>
+                    <div className="changelog-section">
+                        <h4>🧹 Cleanup</h4>
+                        <ul>
+                            <li>Removed unused assets (~454KB saved)</li>
+                            <li>Removed dead code and console spam</li>
+                        </ul>
+                    </div>
+                    <hr className="divider" />
+
                     <h3>v1.2.3 - Final Polish</h3>
                     <div className="changelog-section">
                         <h4>✨ Visual Adjustments</h4>

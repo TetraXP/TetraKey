@@ -67,7 +67,6 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
     const [hoveredTime, setHoveredTime] = useState(null);
     const [hoveredEnergy, setHoveredEnergy] = useState(null);
     const [colorPalette, setColorPalette] = useState('default');
-    const [legendHover, setLegendHover] = useState(null);
     const [activePopup, setActivePopup] = useState(null);
 
     const palette = COLOR_PALETTES[colorPalette];
@@ -135,7 +134,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
             ctx.stroke();
             ctx.setLineDash([]);
         }
-    }, [chromagramData, hoveredNote, hoveredTime, colorPalette, legendHover, palette]);
+    }, [chromagramData, hoveredNote, hoveredTime, colorPalette, palette]);
 
     // Draw bar chart - matching chromagram style
     useEffect(() => {

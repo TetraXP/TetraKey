@@ -12,5 +12,4 @@ contextBridge.exposeInMainWorld('electronAPI', {
     minimize: () => ipcRenderer.send('window-min'),
     maximize: () => ipcRenderer.send('window-max'),
     close: () => ipcRenderer.send('window-close'),
-    saveIcon: (data) => ipcRenderer.send('save-icon', data),
 });

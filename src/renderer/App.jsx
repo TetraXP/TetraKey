@@ -5,25 +5,8 @@ import FileList from './components/FileList';
 import AnalysisModal from './components/AnalysisModal';
 import ChangelogModal from './components/ChangelogModal';
 import { analyzeAudioKey } from './utils/audioAnalysis';
-import iconSvg from './assets/icon.svg';
 
 export default function App() {
-    useEffect(() => {
-        const img = new Image();
-        img.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, 512, 512);
-            const data = canvas.toDataURL('image/png');
-            if (window.electronAPI && window.electronAPI.saveIcon) {
-                window.electronAPI.saveIcon(data);
-                console.log('Sent icon to main process');
-            }
-        };
-        img.src = iconSvg;
-    }, []);
 
     const [files, setFiles] = useState([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -300,7 +283,7 @@ export default function App() {
                         </div>
                     )}
                 </div>
-                <div className="footer-version" onClick={() => setShowChangelog(true)}>v1.2.3</div>
+                <div className="footer-version" onClick={() => setShowChangelog(true)}>v1.2.4</div>
             </footer>
 
             {/* Analysis Modal */}

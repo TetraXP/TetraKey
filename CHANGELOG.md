@@ -1,3 +1,9 @@
+# Patch Notes - v1.2.4 (Codebase Cleanup)
+## 🧹 Cleanup
+- Removed unused assets (~454KB saved)
+- Removed dead code and console spam
+- Fixed stale React dependency warnings
+
 # Patch Notes - v1.2.3 (Final UI Polish)
 ## ✨ Visual Adjustments
 - **Header Icon**: Optimized logo sizing and spacing for perfect alignment.
