@@ -14,18 +14,15 @@ export default function App() {
     const [showBatchProgress, setShowBatchProgress] = useState(false);
     const [showChangelog, setShowChangelog] = useState(false);
 
-    // Get counts for stats
     const completedCount = files.filter(f => f.status === 'done').length;
     const errorCount = files.filter(f => f.status === 'error').length;
     const pendingCount = files.filter(f => f.status === 'pending').length;
 
-    // Add files to the queue
     const handleFilesAdded = useCallback((newFiles) => {
         setFiles(prev => [...prev, ...newFiles]);
         setShowBatchProgress(true);
     }, []);
 
-    // Select folder for batch analysis
     const handleSelectFolder = useCallback(async () => {
         if (!window.electronAPI) {
             console.warn('Electron API not available');
@@ -35,11 +32,9 @@ export default function App() {
         const folderPath = await window.electronAPI.selectFolder();
         if (!folderPath) return;
 
-        // Start scanning - main process will stream results
         await window.electronAPI.scanFolder(folderPath);
     }, []);
 
-    // Listen for scan progress from main process
     useEffect(() => {
         if (!window.electronAPI) return;
 
@@ -65,7 +60,6 @@ export default function App() {
         };
     }, []);
 
-    // Process next file in queue
     const processNextFile = useCallback(async () => {
         const pendingFiles = files.filter(f => f.status === 'pending');
         if (pendingFiles.length === 0) {
@@ -76,7 +70,6 @@ export default function App() {
         setIsAnalyzing(true);
         const fileToProcess = pendingFiles[0];
 
-        // Update status to analyzing
         setFiles(prev => prev.map(f =>
             f.id === fileToProcess.id ? { ...f, status: 'analyzing', progress: 0 } : f
         ));
@@ -84,11 +77,9 @@ export default function App() {
         try {
             let fileData;
 
-            // Use pre-read fileData (Uint8Array from DropZone)
             if (fileToProcess.fileData) {
                 fileData = fileToProcess.fileData;
             }
-            // Or read from path using Electron
             else if (fileToProcess.path && window.electronAPI) {
                 const buffer = await window.electronAPI.readFile(fileToProcess.path);
                 if (!buffer) throw new Error('Failed to read file');
@@ -97,14 +88,12 @@ export default function App() {
                 throw new Error('No file data available');
             }
 
-            // Analyze the audio
             const result = await analyzeAudioKey(fileData, (progress) => {
                 setFiles(prev => prev.map(f =>
                     f.id === fileToProcess.id ? { ...f, progress } : f
                 ));
             });
 
-            // Update with result (includes keyInfo and chromagramData)
             setFiles(prev => prev.map(f =>
                 f.id === fileToProcess.id ? {
                     ...f,
@@ -121,17 +110,14 @@ export default function App() {
             ));
         }
 
-        // Reset analyzing state so next file can be processed or new drops accepted
         setIsAnalyzing(false);
     }, [files]);
 
-    // Auto-process files when added - with delay for UI responsiveness
     useEffect(() => {
         const hasPending = files.some(f => f.status === 'pending');
         const hasAnalyzing = files.some(f => f.status === 'analyzing');
 
         if (hasPending && !hasAnalyzing) {
-            // Small delay to let UI render and stay responsive
             const timer = setTimeout(() => {
                 processNextFile();
             }, 100);
@@ -139,7 +125,6 @@ export default function App() {
         }
     }, [files, processNextFile]);
 
-    // Export results
     const handleExport = useCallback(async (format) => {
         const completedFiles = files.filter(f => f.status === 'done' && f.keyInfo);
 
@@ -167,7 +152,6 @@ export default function App() {
         if (window.electronAPI) {
             await window.electronAPI.saveExport(data, format);
         } else {
-            // Fallback for browser
             const blob = new Blob([data], { type: format === 'csv' ? 'text/csv' : 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -178,25 +162,21 @@ export default function App() {
         }
     }, [files]);
 
-    // Show details modal
     const handleShowDetails = useCallback((file) => {
         setSelectedFile(file);
     }, []);
 
-    // Stop analysis - clear all pending files
     const handleStopAnalysis = useCallback(() => {
         setFiles(prev => prev.filter(f => f.status === 'done' || f.status === 'error'));
         setIsAnalyzing(false);
     }, []);
 
-    // Clear all files
     const handleClearQueue = useCallback(() => {
         setFiles([]);
         setSelectedFile(null);
         setShowBatchProgress(false);
     }, []);
 
-    // Dismiss progress bar and stop if running
     const handleDismissProgress = useCallback(() => {
         if (isAnalyzing) {
             setFiles(prev => prev.filter(f => f.status === 'done' || f.status === 'error'));
@@ -286,7 +266,6 @@ export default function App() {
                 <div className="footer-version" onClick={() => setShowChangelog(true)}>v1.2.4</div>
             </footer>
 
-            {/* Analysis Modal */}
             {selectedFile && (
                 <AnalysisModal
                     file={selectedFile}
@@ -295,7 +274,6 @@ export default function App() {
                 />
             )}
 
-            {/* Changelog Modal */}
             {showChangelog && (
                 <ChangelogModal onClose={() => setShowChangelog(false)} />
             )}

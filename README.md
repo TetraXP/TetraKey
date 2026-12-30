@@ -1,55 +1,26 @@
-# TetraKey 🎹
+# TetraKey
 
-**Musical Key Detection App** - Analyze audio files and detect their musical key using chromagram analysis.
+Estimate the key of a track before a mix. Drop files into the desktop app or select a folder, then open a result to see which pitches drove the estimate. Export the batch as CSV or JSON with key, mode, Camelot, Open Key and confidence.
 
-![Electron](https://img.shields.io/badge/Electron-191970?style=flat&logo=Electron&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
+## Run from source
 
-## Quick Start
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Start the dev server
+```sh
+git clone https://github.com/TetraXP/TetraKey.git
+cd TetraKey
+npm ci
 npm run dev
-
-# 3. Launch the app (in a new terminal)
-npx electron .
 ```
 
-## Features
+The dev script starts Vite on port 5173 and launches Electron when the renderer is ready. Analysis runs locally. The first analysis loads the FFmpeg core and WebAssembly binary from unpkg, so a cold start requires a network connection.
 
-- 🎵 **Drag & Drop** - Drop audio files directly onto the app
-- 📁 **Batch Processing** - Select entire folders for bulk analysis
-- 🎯 **Key Detection** - Detects major/minor keys with confidence scores
-- 🎨 **Chromagram Visualization** - Interactive heatmap of pitch energy over time
-- 📊 **Pitch Distribution** - Bar chart showing note prominence
-- 🎧 **Camelot Wheel** - Compatible keys for harmonic mixing (DJ-friendly)
-- 🌈 **Color Themes** - 5 themes including colorblind-safe options
-- 💾 **Export** - Save results as CSV or JSON
+The folder scanner accepts MP3, WAV, FLAC, M4A, OGG, AIFF and AIF files. Run `npm run build` to package the app with electron-builder.
 
-## Supported Formats
+## What the score measures
 
-- MP3, WAV, FLAC, M4A, OGG, AIFF
+The [analyzer](src/renderer/utils/audioAnalysis.js) decodes up to 30 seconds of mono audio at 22,050 Hz. It examines the first 100 overlapping windows at most. With 2,048 samples per window and a 1,024-sample hop, that covers about **4.7 seconds** at the start of the track. A drum intro can tell you very little about the rest of the song.
 
-## How It Works
+Each window gets a Hann taper. Goertzel filters measure note energy, grouped into twelve pitch classes. The chromagram scales each column to its own peak. The estimate uses the accumulated energy before that display scaling.
 
-1. **Drop files** or click "Select Folder"
-2. Files are **queued** and analyzed one-by-one
-3. View results with **Camelot notation** for DJ mixing
-4. Click **Details** to see chromagram visualization
-5. **Export** results when done
+TetraKey compares the result with the Krumhansl–Kessler major and minor profiles in all twelve keys. The confidence field rescales the highest Pearson correlation from −1…1 to 0…100. An 80 means a correlation of about 0.6. It does **not** mean the key is correct 80% of the time.
 
-## Tech Stack
-
-- **Electron** - Desktop app framework
-- **React** - UI components
-- **Vite** - Fast dev server & bundler
-- **FFmpeg WASM** - Audio decoding in browser
-- **Goertzel Algorithm** - Pitch detection
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+[Key mappings](src/shared/keyMappings.js) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)

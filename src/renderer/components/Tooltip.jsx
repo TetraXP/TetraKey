@@ -16,18 +16,15 @@ const Tooltip = ({ children }) => {
             const rect = anchor.getBoundingClientRect();
             const viewportHeight = window.innerHeight;
 
-            // Positioning logic
-            // Default to bottom unless near edge
             let isTop = false;
             if (rect.bottom > viewportHeight - 180) {
                 isTop = true;
             }
 
-            // Calculate Style
             const css = {
                 position: 'fixed',
-                left: rect.left + rect.width / 2, // Center horizontally
-                zIndex: 99999, // Max z-index
+                left: rect.left + rect.width / 2,
+                zIndex: 99999,
                 backgroundColor: '#2d3748',
                 padding: '12px',
                 borderRadius: '8px',
@@ -54,7 +51,6 @@ const Tooltip = ({ children }) => {
 
             setStyle(css);
 
-            // Arrow Style
             setArrowStyle(isTop ? {
                 bottom: '-5px',
                 top: 'auto',

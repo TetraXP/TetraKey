@@ -4,8 +4,7 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/index.css';
 
-// Prevent default file drag behavior at document level
-// This ensures Electron doesn't try to navigate to dropped files
+// Electron would otherwise navigate to the dropped file.
 document.addEventListener('dragover', (e) => {
     e.preventDefault();
     e.stopPropagation();

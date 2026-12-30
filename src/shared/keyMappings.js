@@ -1,6 +1,3 @@
-// Camelot Wheel and musical key mappings
-// Used for harmonic mixing by DJs
-
 export const MUSICAL_KEYS = [
     { key: 'C', mode: 'major', camelot: '8B', openKey: '1d' },
     { key: 'C', mode: 'minor', camelot: '5A', openKey: '1m' },
@@ -37,15 +34,12 @@ export const FLAT_TO_SHARP = {
     'Bb': 'A#',
 };
 
-// Get key info from essentia key output
 export function getKeyInfo(key, scale) {
-    // Normalize key name (convert flats to sharps)
     let normalizedKey = key;
     if (FLAT_TO_SHARP[key]) {
         normalizedKey = FLAT_TO_SHARP[key];
     }
 
-    // Normalize mode
     const mode = scale.toLowerCase().includes('minor') ? 'minor' : 'major';
 
     const keyInfo = MUSICAL_KEYS.find(k => k.key === normalizedKey && k.mode === mode);
@@ -60,7 +54,6 @@ export function getKeyInfo(key, scale) {
         };
     }
 
-    // Fallback if key not found
     return {
         key: key,
         mode: mode,
@@ -70,7 +63,6 @@ export function getKeyInfo(key, scale) {
     };
 }
 
-// Camelot wheel colors for visual display
 export const CAMELOT_COLORS = {
     '1A': '#FF6B6B', '1B': '#FF8E8E',
     '2A': '#FF9F43', '2B': '#FFB976',
@@ -86,7 +78,6 @@ export const CAMELOT_COLORS = {
     '12A': '#FF6B9D', '12B': '#FF8FB5',
 };
 
-// Get compatible keys for harmonic mixing
 export function getCompatibleKeys(camelot) {
     if (!camelot || camelot === '?') return [];
 
@@ -95,18 +86,14 @@ export function getCompatibleKeys(camelot) {
 
     const compatible = [];
 
-    // Same position (perfect match)
     compatible.push(camelot);
 
-    // +1 position
     const nextNum = num === 12 ? 1 : num + 1;
     compatible.push(`${nextNum}${letter}`);
 
-    // -1 position
     const prevNum = num === 1 ? 12 : num - 1;
     compatible.push(`${prevNum}${letter}`);
 
-    // Switch between A and B (relative major/minor)
     const otherLetter = letter === 'A' ? 'B' : 'A';
     compatible.push(`${num}${otherLetter}`);
 

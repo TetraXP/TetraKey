@@ -5,7 +5,6 @@ const fs = require('fs');
 let mainWindow;
 
 function createWindow() {
-    // Set branding
     if (process.platform === 'win32') {
         app.setAppUserModelId('com.tetrakey.app');
     }
@@ -19,8 +18,7 @@ function createWindow() {
         backgroundColor: '#0a0a0f',
         titleBarStyle: 'hidden',
         icon: path.join(__dirname, '../../assets/icon.png'),
-        // titleBarOverlay removed for custom controls
-        frame: false, // Frameless
+        frame: false,
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
@@ -28,10 +26,8 @@ function createWindow() {
         },
     });
 
-    // Remove the menu bar completely
     mainWindow.setMenu(null);
 
-    // Window Controls IPC
     ipcMain.on('window-min', () => mainWindow?.minimize());
     ipcMain.on('window-max', () => {
         if (mainWindow?.isMaximized()) {
@@ -42,11 +38,8 @@ function createWindow() {
     });
     ipcMain.on('window-close', () => mainWindow?.close());
 
-    // Load the Vite dev server in development, or the built files in production
     if (process.env.NODE_ENV !== 'production') {
         mainWindow.loadURL('http://localhost:5173');
-        // Don't auto-open DevTools to reduce crashes
-        // mainWindow.webContents.openDevTools();
     } else {
         mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'));
     }
@@ -70,9 +63,6 @@ app.on('activate', () => {
     }
 });
 
-// IPC Handlers
-
-// Open folder dialog for batch analysis
 ipcMain.handle('select-folder', async () => {
     const result = await dialog.showOpenDialog(mainWindow, {
         properties: ['openDirectory'],
@@ -86,11 +76,9 @@ ipcMain.handle('select-folder', async () => {
     return result.filePaths[0];
 });
 
-// Scan folder and stream audio files to renderer
 ipcMain.handle('scan-folder', async (event, folderPath) => {
     const audioExtensions = ['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.aiff', '.aif'];
 
-    // Read directory asynchronously
     fs.readdir(folderPath, { withFileTypes: true }, (err, dirents) => {
         if (err) {
             console.error('Error reading folder:', err);
@@ -100,7 +88,6 @@ ipcMain.handle('scan-folder', async (event, folderPath) => {
         const BATCH_SIZE = 50;
         let batch = [];
 
-        // Stream files in batches
         for (const dirent of dirents) {
             if (dirent.isFile()) {
                 const ext = path.extname(dirent.name).toLowerCase();
@@ -118,23 +105,20 @@ ipcMain.handle('scan-folder', async (event, folderPath) => {
             }
         }
 
-        // Send remaining files
         if (batch.length > 0) {
             mainWindow.webContents.send('scan-progress', batch);
         }
 
-        // Signal completion (send empty batch)
+        // An empty batch tells the renderer the scan is complete.
         mainWindow.webContents.send('scan-progress', []);
     });
 
-    return true; // Scan started
+    return true;
 });
 
-// Read file as buffer for audio processing
 ipcMain.handle('read-file', async (event, filePath) => {
     try {
         const buffer = fs.readFileSync(filePath);
-        // Return buffer directly - Electron handles serialization
         return buffer;
     } catch (error) {
         console.error('Error reading file:', error);
@@ -142,7 +126,6 @@ ipcMain.handle('read-file', async (event, filePath) => {
     }
 });
 
-// Analyze audio file in main process using music-metadata
 ipcMain.handle('analyze-audio-metadata', async (event, filePath) => {
     try {
         const mm = require('music-metadata');
@@ -162,7 +145,6 @@ ipcMain.handle('analyze-audio-metadata', async (event, filePath) => {
     }
 });
 
-// Save export file
 ipcMain.handle('save-export', async (event, { data, format }) => {
     const result = await dialog.showSaveDialog(mainWindow, {
         title: 'Export Results',

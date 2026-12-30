@@ -1,7 +1,7 @@
 {
   "name": "tetrakey",
   "version": "1.2.4",
-  "description": "Modern musical key detection for DJs - Drag, drop, and discover the key of your tracks",
+  "description": "Estimate musical keys and inspect pitch classes in an Electron desktop app.",
   "main": "src/main/main.js",
   "scripts": {
     "start": "npm run dev",

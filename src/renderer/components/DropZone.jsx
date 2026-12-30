@@ -33,7 +33,7 @@ export default function DropZone({ onFilesAdded }) {
                     id: `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                     name: file.name,
                     path: file.path || null,
-                    fileData: new Uint8Array(arrayBuffer), // Store as Uint8Array
+                    fileData: new Uint8Array(arrayBuffer),
                     status: 'pending',
                     key: null,
                 });

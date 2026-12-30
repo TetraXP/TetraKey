@@ -1,6 +1,3 @@
-// Audio Analysis using FFmpeg WASM
-// Decodes audio to PCM using FFmpeg, then analyzes for key detection
-
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
 import { getKeyInfo } from '../../shared/keyMappings';
@@ -15,12 +12,9 @@ let ffmpegLoaded = false;
 let ffmpegLoading = false;
 let currentProgressCallback = null;
 
-// Initialize FFmpeg once
 async function initFFmpeg() {
-    // Already loaded, return existing
     if (ffmpegLoaded && ffmpeg) return ffmpeg;
 
-    // Loading in progress, wait
     if (ffmpegLoading) {
         while (ffmpegLoading) {
             await new Promise(r => setTimeout(r, 100));
@@ -36,7 +30,6 @@ async function initFFmpeg() {
     });
 
     ffmpeg.on('progress', ({ progress }) => {
-        // Call the current progress callback if set
         if (currentProgressCallback) {
             currentProgressCallback(15 + Math.min(progress, 1) * 30);
         }
@@ -61,15 +54,12 @@ async function initFFmpeg() {
     return ffmpeg;
 }
 
-// Decode audio to PCM using FFmpeg
 async function decodeWithFFmpeg(fileData, onProgress) {
-    // Set current progress callback
     currentProgressCallback = onProgress;
 
     const ffmpegInstance = await initFFmpeg();
     onProgress?.(18);
 
-    // Get file as Uint8Array
     let inputData;
     if (fileData instanceof File) {
         inputData = await fetchFile(fileData);
@@ -85,7 +75,6 @@ async function decodeWithFFmpeg(fileData, onProgress) {
 
     onProgress?.(22);
 
-    // Write input file
     await ffmpegInstance.writeFile('input', inputData);
     onProgress?.(25);
 
@@ -102,11 +91,9 @@ async function decodeWithFFmpeg(fileData, onProgress) {
 
     onProgress?.(50);
 
-    // Read output
     const pcmData = await ffmpegInstance.readFile('output.pcm');
     onProgress?.(52);
 
-    // Cleanup
     try {
         await ffmpegInstance.deleteFile('input');
         await ffmpegInstance.deleteFile('output.pcm');
@@ -114,7 +101,6 @@ async function decodeWithFFmpeg(fileData, onProgress) {
         console.warn('[TetraKey] Cleanup warning:', e.message);
     }
 
-    // Convert to Float32Array
     const int16 = new Int16Array(pcmData.buffer);
     const samples = new Float32Array(int16.length);
     for (let i = 0; i < int16.length; i++) {
@@ -162,13 +148,13 @@ function analyzeChunkForPitch(samples, sampleRate) {
     return chromaBin;
 }
 
-// Extract chromagram with frame data
 function extractChromagramWithFrames(samples, sampleRate, onProgress) {
     const chromagram = new Array(12).fill(0);
     const frames = [];
 
     const chunkSize = 2048;
     const hopSize = 1024;
+    // The plot advances by one hop per column, even though the windows overlap.
     const numChunks = Math.min(Math.floor((samples.length - chunkSize) / hopSize), 100);
 
     for (let i = 0; i < numChunks; i++) {
@@ -195,7 +181,7 @@ function extractChromagramWithFrames(samples, sampleRate, onProgress) {
         for (let i = 0; i < 12; i++) chromagram[i] /= max;
     }
 
-    return { chromagram, frames };
+    return { chromagram, frames, frameSeconds: hopSize / sampleRate };
 }
 
 function pearsonCorrelation(x, y) {
@@ -238,7 +224,6 @@ function correlateWithProfiles(chromagram) {
     };
 }
 
-// Main analysis function
 export async function analyzeAudioKey(fileData, onProgress) {
     try {
         onProgress?.(2);
@@ -248,7 +233,7 @@ export async function analyzeAudioKey(fileData, onProgress) {
         console.log('[TetraKey] Decoded:', samples.length, 'samples');
 
         console.log('[TetraKey] Extracting chromagram...');
-        const { chromagram, frames } = extractChromagramWithFrames(samples, sampleRate, onProgress);
+        const { chromagram, frames, frameSeconds } = extractChromagramWithFrames(samples, sampleRate, onProgress);
         onProgress?.(90);
 
         const result = correlateWithProfiles(chromagram);
@@ -262,7 +247,7 @@ export async function analyzeAudioKey(fileData, onProgress) {
 
         return {
             keyInfo,
-            chromagramData: { frames, chromagram }
+            chromagramData: { frames, chromagram, frameSeconds }
         };
     } catch (error) {
         console.error('[TetraKey] Error:', error.message);

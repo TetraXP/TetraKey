@@ -11,86 +11,55 @@ export default function ChangelogModal({ onClose }) {
                     <button className="modal-close" onClick={onClose}>×</button>
                 </div>
                 <div className="modal-body changelog-body">
-                    <h3>v1.2.4 - Codebase Cleanup</h3>
+                    <h3>v1.2.4</h3>
                     <div className="changelog-section">
-                        <h4>🧹 Cleanup</h4>
+                        <h4>Maintenance</h4>
                         <ul>
-                            <li>Removed unused assets (~454KB saved)</li>
-                            <li>Removed dead code and console spam</li>
+                            <li>Removed unused assets, debug logging and dead code. Fixed React dependency warnings.</li>
                         </ul>
                     </div>
                     <hr className="divider" />
-
-                    <h3>v1.2.3 - Final Polish</h3>
+                    <h3>v1.2.3</h3>
                     <div className="changelog-section">
-                        <h4>✨ Visual Adjustments</h4>
+                        <h4>Header</h4>
                         <ul>
-                            <li><strong>Header Alignment</strong>: Perfected logo sizing and padding.</li>
-                            <li><strong>General Cleanup</strong>: Removed redundant UI elements.</li>
+                            <li>Adjusted logo spacing and removed duplicate help controls.</li>
                         </ul>
                     </div>
                     <hr className="divider" />
-
-                    <h3>v1.2.2 - Final Polish</h3>
+                    <h3>v1.2.2</h3>
                     <div className="changelog-section">
-                        <h4>✨ Polish & Enhancements</h4>
+                        <h4>Chromagram</h4>
                         <ul>
-                            <li><strong>Chromagram</strong>: Added "Magma" high-contrast palette.</li>
-                            <li><strong>UI Cleanup</strong>: Simplified legend and tooltips.</li>
-                            <li><strong>Fixes</strong>: Resolved z-index clipping issues.</li>
+                            <li>Added the Magma palette and an analysis tip. Simplified the legend and fixed clipped tooltips.</li>
                         </ul>
                     </div>
                     <hr className="divider" />
-
-                    <h3>v1.2.1 - Performance & Polish</h3>
+                    <h3>v1.2.1</h3>
                     <div className="changelog-section">
-                        <h4>🛠 Fixes & Improvements</h4>
+                        <h4>Modal scrolling</h4>
                         <ul>
-                            <li><strong>Modal Performance</strong>: Optimized scroll rendering for silky smooth interaction.</li>
-                            <li><strong>Smart Tooltips</strong>: Tooltips now intelligently flip to stay within window bounds.</li>
-                            <li><strong>Unified Branding</strong>: Custom "Tk" icon and standardized UI elements.</li>
+                            <li>Changed how the analysis panel renders during scrolling. Tooltips now flip at window edges.</li>
+                            <li>Updated the Tk icon and the close buttons.</li>
                         </ul>
                     </div>
-
                     <hr className="divider" />
-
-                    <h3>v1.2.0 - Branding & UI Refinement</h3>
-
+                    <h3>v1.2.0</h3>
                     <div className="changelog-section">
-                        <h4>✨ Branding Update</h4>
+                        <h4>Analysis and export</h4>
                         <ul>
-                            <li><strong>New Icon</strong>: sleek "Tk" rounded square icon with transparent background.</li>
-                            <li><strong>Taskbar Integration</strong>: App now displays proper branding in OS taskbar and window list.</li>
+                            <li>Moved the filename into the analysis panel and grouped the key, confidence and mix controls. Adjusted the compatible key labels, color swatches and chart corners.</li>
+                            <li>Fixed tooltip stacking across file rows. Tooltip text can be copied. Clicking outside dismisses the tooltip or export menu.</li>
                         </ul>
                     </div>
-
-                    <div className="changelog-section">
-                        <h4>✨ Component Standardization</h4>
-                        <ul>
-                            <li><strong>Analysis Modal Overhaul</strong>: Compact layout, interactive chips, and smart info organization.</li>
-                            <li><strong>Intelligent Tooltips</strong>: Solved z-index issues, interactive text selection, and easy dismiss.</li>
-                            <li><strong>List View Polish</strong>: Consistent hover effects and stacking fixes.</li>
-                        </ul>
-                    </div>
-
-                    <div className="changelog-section">
-                        <h4>🎨 Visual Refinements</h4>
-                        <ul>
-                            <li><strong>Mix Keys</strong>: Improved readability with transparent backgrounds.</li>
-                            <li><strong>UI Logic</strong>: Moved "Tip" to a compact help icon.</li>
-                            <li><strong>Styling</strong>: Rounded corners for Chromagram, Color Selector, and Tooltips.</li>
-                            <li><strong>Export Menu</strong>: Added click-outside behavior and visual improvements.</li>
-                        </ul>
-                    </div>
-
                     <hr className="divider" />
-
-                    <h3>v1.1.0 - UI Polish Update</h3>
+                    <h3>v1.1.0</h3>
                     <div className="changelog-section">
-                        <h4>✨ New Features & UI Overhaul</h4>
+                        <h4>Batch controls</h4>
                         <ul>
-                            <li><strong>Frameless Window</strong>: Custom header and window controls.</li>
-                            <li><strong>Progress Bar</strong>: Smooth animations and dismissal.</li>
+                            <li>Added a frameless window with custom controls and hid the Electron menu bar.</li>
+                            <li>Kept the progress bar visible between files. The dismiss button cancels pending work during a batch and hides the bar afterward.</li>
+                            <li>Removed Reload and moved Clear and Export to the toolbar.</li>
                         </ul>
                     </div>
                 </div>

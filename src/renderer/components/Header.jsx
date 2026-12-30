@@ -31,14 +31,12 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
             </div>
 
             <div className="header-actions">
-                {/* Stop button - only show when analyzing */}
                 {(isAnalyzing || pendingCount > 0) && (
                     <button className="btn btn-danger" onClick={onStopAnalysis} title="Stop and clear pending files">
                         ⏹ Stop
                     </button>
                 )}
 
-                {/* Clear completed - only show when has files */}
                 {fileCount > 0 && !isAnalyzing && pendingCount === 0 && (
                     <button className="header-btn" onClick={onClearQueue} title="Clear all files">
                         🗑️

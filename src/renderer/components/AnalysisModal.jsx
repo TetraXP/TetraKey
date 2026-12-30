@@ -72,17 +72,14 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
     const palette = COLOR_PALETTES[colorPalette];
     const lp = 40, bp = 30, tp = 10, rp = 15;
 
-    // Close popups on outside click is now handled by the modal container click handler
-
-
-    // Draw chromagram
     useEffect(() => {
         if (!chromaRef.current || !chromagramData?.frames) return;
         const canvas = chromaRef.current;
         const ctx = canvas.getContext('2d');
         const { width, height } = canvas;
-        const { frames } = chromagramData;
+        const { frames, frameSeconds } = chromagramData;
         if (!frames.length) return;
+        const span = frames.length * frameSeconds;
 
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, width, height);
@@ -123,20 +120,19 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
         ctx.fillStyle = '#71717a';
         ctx.font = '10px Inter, sans-serif';
         ctx.textAlign = 'center';
-        for (let i = 0; i <= 6; i++) ctx.fillText(`${i * 5}s`, lp + (cw / 6) * i, height - bp + 10);
+        for (let i = 0; i <= 6; i++) ctx.fillText(`${(span * i / 6).toFixed(2)}s`, lp + (cw / 6) * i, height - bp + 10);
 
         if (hoveredTime !== null) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
             ctx.setLineDash([4, 4]);
             ctx.beginPath();
-            ctx.moveTo(lp + (hoveredTime / 30) * cw, tp);
-            ctx.lineTo(lp + (hoveredTime / 30) * cw, height - bp);
+            ctx.moveTo(lp + (hoveredTime / span) * cw, tp);
+            ctx.lineTo(lp + (hoveredTime / span) * cw, height - bp);
             ctx.stroke();
             ctx.setLineDash([]);
         }
     }, [chromagramData, hoveredNote, hoveredTime, colorPalette, palette]);
 
-    // Draw bar chart - matching chromagram style
     useEffect(() => {
         if (!barRef.current || !chromagramData?.chromagram) return;
         const canvas = barRef.current;
@@ -144,17 +140,14 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
         const { width, height } = canvas;
         const { chromagram } = chromagramData;
 
-        // Background to match chromagram
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, width, height);
 
-        // Matching padding with chromagram
         const leftPad = 40, rightPad = 15, topPad = 25, bottomPad = 35;
         const chartWidth = width - leftPad - rightPad;
         const chartHeight = height - topPad - bottomPad;
         const barWidth = chartWidth / 12;
 
-        // Draw subtle grid lines
         ctx.strokeStyle = 'rgba(139, 92, 246, 0.12)';
         ctx.lineWidth = 1;
         for (let i = 0; i <= 4; i++) {
@@ -165,14 +158,12 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
             ctx.stroke();
         }
 
-        // Draw bars
         chromagram.forEach((v, i) => {
             const barHeight = v * chartHeight;
             const x = leftPad + i * barWidth;
             const y = topPad + chartHeight - barHeight;
             const isHovered = hoveredNote === i;
 
-            // Bar gradient
             const gradient = ctx.createLinearGradient(x, y + barHeight, x, y);
             gradient.addColorStop(0, isHovered ? '#a78bfa' : '#8b5cf6');
             gradient.addColorStop(1, isHovered ? '#22d3ee' : '#06b6d4');
@@ -189,14 +180,12 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                 ctx.shadowBlur = 0;
             }
 
-            // Note labels
             ctx.fillStyle = isHovered ? '#ffffff' : '#a1a1aa';
             ctx.font = isHovered ? 'bold 11px Inter, sans-serif' : '11px Inter, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
             ctx.fillText(NOTE_NAMES[i], x + barWidth / 2, height - bottomPad + 8);
 
-            // Percentage on hover
             if (isHovered && barHeight > 15) {
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 11px Inter, sans-serif';
@@ -205,7 +194,6 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
             }
         });
 
-        // Y-axis percentage labels
         ctx.fillStyle = '#71717a';
         ctx.font = '10px Inter, sans-serif';
         ctx.textAlign = 'right';
@@ -240,8 +228,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                 const ni = 11 - Math.floor((ry / ch) * 12);
 
                 const newNote = Math.max(0, Math.min(11, ni));
-                // Quantize time to 0.1s to reduce updates
-                const newTime = Number(((rx / cw) * 30).toFixed(1));
+                const newTime = fi * chromagramData.frameSeconds;
 
                 setHoveredNote(prev => prev !== newNote ? newNote : prev);
                 setHoveredTime(prev => prev !== newTime ? newTime : prev);
@@ -264,7 +251,6 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
         const clientX = e.clientX;
         const rect = canvas.getBoundingClientRect();
 
-        // Simple debounce for bar chart is usually enough, but RAF is safer
         requestAnimationFrame(() => {
             const x = (clientX - rect.left) * (canvas.width / rect.width);
             const leftPad = 40, rightPad = 15;
@@ -353,9 +339,9 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                                             {keyInfo.confidence}%
                                             {activePopup === 'confidence' && (
                                                 <Tooltip>
-                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Detection Confidence</strong>
+                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Key profile match</strong>
                                                     <div style={{ color: '#a1a1aa' }}>
-                                                        How certain the algorithm is about this key. &gt;80% is very reliable.
+                                                        The score scales the closest key correlation to 0–100. A sparse intro or a key change can skew the result.
                                                     </div>
                                                 </Tooltip>
                                             )}
@@ -414,13 +400,11 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                                             </div>
                                         )}
 
-
                                     </div>
                                 </div>
                             </div>
                         </div>
                     )}
-
 
                     <div className="analysis-section">
                         <div className="section-header">
@@ -464,7 +448,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                                         <Tooltip>
                                             <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Analysis Tip</strong>
                                             <div style={{ color: '#a1a1aa' }}>
-                                                Bright bands = strong pitches. The detected key shows the most prominent notes.
+                                                Each column shows one frame. The brightest pitch class in that frame sets the scale for the other eleven.
                                             </div>
                                         </Tooltip>
                                     )}
@@ -476,8 +460,8 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                             {hoveredNote !== null && hoveredTime !== null && (
                                 <div className="chroma-tooltip">
                                     <div className="tooltip-note">{NOTE_NAMES[hoveredNote]}</div>
-                                    <div className="tooltip-time">{hoveredTime.toFixed(1)}s</div>
-                                    {hoveredEnergy !== null && <div className="tooltip-energy">{hoveredEnergy}% energy</div>}
+                                    <div className="tooltip-time">{hoveredTime.toFixed(2)}s</div>
+                                    {hoveredEnergy !== null && <div className="tooltip-energy">{hoveredEnergy}% of frame peak</div>}
                                 </div>
                             )}
                         </div>
@@ -497,7 +481,6 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                         </div>
                     </div>
                 </div>
-
 
             </div>
         </div>
