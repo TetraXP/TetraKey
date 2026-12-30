@@ -25,17 +25,11 @@ async function initFFmpeg() {
     ffmpegLoading = true;
     ffmpeg = new FFmpeg();
 
-    ffmpeg.on('log', ({ message }) => {
-        console.log('[FFmpeg]', message);
-    });
-
     ffmpeg.on('progress', ({ progress }) => {
         if (currentProgressCallback) {
             currentProgressCallback(15 + Math.min(progress, 1) * 30);
         }
     });
-
-    console.log('[TetraKey] Loading FFmpeg...');
 
     try {
         await ffmpeg.load({
@@ -43,7 +37,6 @@ async function initFFmpeg() {
             wasmURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
         });
         ffmpegLoaded = true;
-        console.log('[TetraKey] FFmpeg loaded!');
     } catch (e) {
         console.error('[TetraKey] FFmpeg load failed:', e);
         ffmpegLoading = false;
@@ -78,7 +71,6 @@ async function decodeWithFFmpeg(fileData, onProgress) {
     await ffmpegInstance.writeFile('input', inputData);
     onProgress?.(25);
 
-    // Convert to raw PCM (mono, 22050 Hz, signed 16-bit little-endian)
     await ffmpegInstance.exec([
         '-i', 'input',
         '-t', '30',
@@ -227,12 +219,8 @@ function correlateWithProfiles(chromagram) {
 export async function analyzeAudioKey(fileData, onProgress) {
     try {
         onProgress?.(2);
-        console.log('[TetraKey] Starting analysis...');
 
         const { samples, sampleRate } = await decodeWithFFmpeg(fileData, onProgress);
-        console.log('[TetraKey] Decoded:', samples.length, 'samples');
-
-        console.log('[TetraKey] Extracting chromagram...');
         const { chromagram, frames, frameSeconds } = extractChromagramWithFrames(samples, sampleRate, onProgress);
         onProgress?.(90);
 
@@ -242,7 +230,6 @@ export async function analyzeAudioKey(fileData, onProgress) {
         const keyInfo = getKeyInfo(result.key, result.mode);
         keyInfo.confidence = Math.round(result.confidence);
 
-        console.log('[TetraKey] ✓', keyInfo.display, '|', keyInfo.camelot);
         onProgress?.(100);
 
         return {

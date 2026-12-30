@@ -23,13 +23,12 @@ const COLOR_PALETTES = {
     },
     magma: {
         name: 'Magma (High Contrast)',
-        getColor: (v, h) => {
+        getColor: (v) => {
             const i = Math.pow(v, 0.6);
-            // Approximation of Magma colormap
-            if (i < 0.2) return `rgb(${Math.floor(i * 80)}, 0, ${Math.floor(i * 150 + 20)})`; // Deep purple
-            if (i < 0.5) return `rgb(${Math.floor(50 + (i - 0.2) * 400)}, ${Math.floor(20 + (i - 0.2) * 100)}, ${Math.floor(80 + (i - 0.2) * 100)})`; // Purple to Red
-            if (i < 0.8) return `rgb(${Math.floor(170 + (i - 0.5) * 200)}, ${Math.floor(50 + (i - 0.5) * 350)}, ${Math.floor(110 - (i - 0.5) * 100)})`; // Red to Orange
-            return `rgb(255, ${Math.floor(155 + (i - 0.8) * 500)}, ${Math.floor(80 + (i - 0.8) * 800)})`; // Orange to Yellow
+            if (i < 0.2) return `rgb(${Math.floor(i * 80)}, 0, ${Math.floor(i * 150 + 20)})`;
+            if (i < 0.5) return `rgb(${Math.floor(50 + (i - 0.2) * 400)}, ${Math.floor(20 + (i - 0.2) * 100)}, ${Math.floor(80 + (i - 0.2) * 100)})`;
+            if (i < 0.8) return `rgb(${Math.floor(170 + (i - 0.5) * 200)}, ${Math.floor(50 + (i - 0.5) * 350)}, ${Math.floor(110 - (i - 0.5) * 100)})`;
+            return `rgb(255, ${Math.floor(155 + (i - 0.8) * 500)}, ${Math.floor(80 + (i - 0.8) * 800)})`;
         },
         gradient: 'linear-gradient(to right, rgb(10,0,20), rgb(90,20,100), rgb(250,100,60), rgb(255,255,180))',
     },

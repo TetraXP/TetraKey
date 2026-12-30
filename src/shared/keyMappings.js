@@ -25,7 +25,6 @@ export const MUSICAL_KEYS = [
     { key: 'B', mode: 'minor', camelot: '10A', openKey: '6m' },
 ];
 
-// Alternative spellings (flats to sharps)
 export const FLAT_TO_SHARP = {
     'Db': 'C#',
     'Eb': 'D#',
