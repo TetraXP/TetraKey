@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { CAMELOT_COLORS, getCompatibleKeys, MUSICAL_KEYS } from '../../shared/keyMappings';
+import { CAMELOT_COLORS, getCompatibleKeys, MUSICAL_KEYS } from '../../shared/keyMappings.mjs';
 import Tooltip from './Tooltip';
-
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+import { NOTE_NAMES } from '../utils/keyProfiles.mjs';
 
 const COLOR_PALETTES = {
     default: {
@@ -223,19 +222,12 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
 
             if (x >= lp && x <= canvas.width - rp && y >= tp && y <= canvas.height - bp) {
                 const rx = x - lp, ry = y - tp;
-                const fi = Math.floor((rx / cw) * chromagramData.frames.length);
-                const ni = 11 - Math.floor((ry / ch) * 12);
-
-                const newNote = Math.max(0, Math.min(11, ni));
-                const newTime = fi * chromagramData.frameSeconds;
-
-                setHoveredNote(prev => prev !== newNote ? newNote : prev);
-                setHoveredTime(prev => prev !== newTime ? newTime : prev);
-
-                if (chromagramData.frames[fi]) {
-                    const newEnergy = Math.round(chromagramData.frames[fi][ni] * 100);
-                    setHoveredEnergy(prev => prev !== newEnergy ? newEnergy : prev);
-                }
+                const { frames, frameSeconds } = chromagramData;
+                const frame = Math.min(frames.length - 1, Math.floor(rx / cw * frames.length));
+                const note = Math.max(0, 11 - Math.floor(ry / ch * 12));
+                setHoveredNote(note);
+                setHoveredTime(frame * frameSeconds);
+                setHoveredEnergy(Math.round(frames[frame][note] * 100));
             } else {
                 setHoveredNote(null); setHoveredTime(null); setHoveredEnergy(null);
             }
@@ -276,7 +268,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
                     <div className="modal-title">
                         <h2>Detailed Analysis</h2>
                     </div>
-                    <button className="modal-close" onClick={onClose}>×</button>
+                    <button className="modal-close" aria-label="Close analysis" onClick={onClose}>×</button>
                 </div>
 
                 <div className="modal-body">

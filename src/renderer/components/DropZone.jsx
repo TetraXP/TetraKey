@@ -1,99 +1,45 @@
-import React, { useState, useCallback, useRef } from 'react';
-
-const SUPPORTED_FORMATS = ['mp3', 'wav', 'flac', 'm4a', 'ogg', 'aiff', 'aif'];
+import React, { useRef, useState } from 'react';
+import { formats } from '../utils/queue.mjs';
 
 export default function DropZone({ onFilesAdded }) {
     const [isDragOver, setIsDragOver] = useState(false);
-    const inputRef = useRef(null);
-
-    const handleDragOver = useCallback((e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragOver(true);
-    }, []);
-
-    const handleDragLeave = useCallback((e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragOver(false);
-    }, []);
-
-    const processFiles = useCallback(async (fileList) => {
-        const files = Array.from(fileList);
-        const audioFiles = [];
-
-        for (const file of files) {
-            const ext = file.name.split('.').pop().toLowerCase();
-            if (!SUPPORTED_FORMATS.includes(ext)) continue;
-
-            // Read file data immediately to prevent stale references
-            try {
-                const arrayBuffer = await file.arrayBuffer();
-                audioFiles.push({
-                    id: crypto.randomUUID(),
-                    name: file.name,
-                    fileData: new Uint8Array(arrayBuffer),
-                    status: 'pending',
-                });
-            } catch (err) {
-                console.error('Failed to read file:', file.name, err);
-            }
-        }
-
-        if (audioFiles.length > 0) {
-            onFilesAdded(audioFiles);
-        }
-    }, [onFilesAdded]);
-
-    const handleDrop = useCallback((e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragOver(false);
-
-        if (e.dataTransfer?.files?.length > 0) {
-            processFiles(e.dataTransfer.files);
-        }
-    }, [processFiles]);
-
-    const handleClick = () => {
-        if (inputRef.current) {
-            inputRef.current.click();
-        }
-    };
-
-    const handleInputChange = (e) => {
-        if (e.target.files?.length > 0) {
-            processFiles(e.target.files);
-        }
-        e.target.value = '';
-    };
+    const input = useRef(null);
 
     return (
         <div
             className={`drop-zone ${isDragOver ? 'drag-over' : ''}`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={handleClick}
+            onDragOver={() => setIsDragOver(true)}
+            onDragLeave={() => setIsDragOver(false)}
+            onDrop={event => {
+                setIsDragOver(false);
+                onFilesAdded(event.dataTransfer.files);
+            }}
+            onClick={() => input.current.click()}
+            onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    input.current.click();
+                }
+            }}
             role="button"
             tabIndex={0}
         >
             <input
-                ref={inputRef}
+                ref={input}
                 type="file"
                 multiple
-                accept={SUPPORTED_FORMATS.map(format => `.${format}`).join(',')}
-                style={{ display: 'none' }}
-                onChange={handleInputChange}
+                accept={formats.map(format => '.' + format).join(',')}
+                hidden
+                onChange={event => {
+                    onFilesAdded(event.target.files);
+                    event.target.value = '';
+                }}
             />
-
             <div className="drop-zone-icon">♪</div>
-
             <h3>Drop audio files here</h3>
             <p>or click to browse</p>
-
             <div className="drop-zone-formats">
-                {SUPPORTED_FORMATS.slice(0, 6).map(format => (
+                {formats.map(format => (
                     <span key={format} className="format-badge">{format}</span>
                 ))}
             </div>

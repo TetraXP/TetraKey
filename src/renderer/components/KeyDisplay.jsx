@@ -1,5 +1,5 @@
 import React from 'react';
-import { CAMELOT_COLORS } from '../../shared/keyMappings';
+import { CAMELOT_COLORS } from '../../shared/keyMappings.mjs';
 import Tooltip from './Tooltip';
 
 export default function KeyDisplay({ keyInfo }) {

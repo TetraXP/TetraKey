@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Analyze up to 30 seconds instead of the first 4.7 seconds. Separate neighboring bass notes and align the graph with the decoded duration.
+- Bundle the decoder and font so the first analysis works offline.
+- Add a folder picker and read one file at a time. Hiding progress now leaves the queue running.
+
 ## 1.2.4 · Maintenance
 
 - Removed unused assets, debug logging and dead code. Fixed React dependency warnings.

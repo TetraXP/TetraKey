@@ -1,4 +1,6 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
+import { version } from '../../package.json';
+import { createAnalysisQueue } from './utils/queue.mjs';
 import Header from './components/Header';
 import DropZone from './components/DropZone';
 import FileList from './components/FileList';
@@ -9,91 +11,21 @@ import { formatResults } from './utils/formatResults.mjs';
 
 export default function App() {
     const [files, setFiles] = useState([]);
-    const [decoderBusy, setDecoderBusy] = useState(false);
+    const [queue] = useState(() => createAnalysisQueue(analyzeAudioKey, setFiles));
+    const folder = useRef(null);
     const [selectedFile, setSelectedFile] = useState(null);
     const [showBatchProgress, setShowBatchProgress] = useState(false);
     const [showChangelog, setShowChangelog] = useState(false);
 
     const completedCount = files.filter(f => f.status === 'done').length;
     const errorCount = files.filter(f => f.status === 'error').length;
-    const isAnalyzing = files.some(f => f.status === 'analyzing');
-    const pendingCount = files.filter(f => f.status === 'pending').length;
+    const active = completedCount + errorCount < files.length;
 
-    const handleFilesAdded = useCallback((newFiles) => {
-        setFiles(prev => [...prev, ...newFiles]);
-        setShowBatchProgress(true);
-    }, []);
+    function addFiles(files) {
+        if (queue.add(files)) setShowBatchProgress(true);
+    }
 
-    const handleSelectFolder = useCallback(async () => {
-        if (!window.electronAPI) {
-            console.warn('Electron API not available');
-            return;
-        }
-
-        try {
-            const folderPath = await window.electronAPI.selectFolder();
-            if (folderPath) await window.electronAPI.scanFolder(folderPath);
-        } catch (error) {
-            console.error('Folder scan failed:', error);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (!window.electronAPI) return;
-
-        return window.electronAPI.onScanProgress(batch => {
-            handleFilesAdded(batch.map(file => ({
-                ...file,
-                id: crypto.randomUUID(),
-                status: 'pending',
-            })));
-        });
-    }, [handleFilesAdded]);
-
-    const processNextFile = useCallback(async () => {
-        const fileToProcess = files.find(f => f.status === 'pending');
-        if (!fileToProcess) return;
-
-        // Stop removes rows immediately, but the shared decoder must finish before the next file.
-        setDecoderBusy(true);
-        setFiles(prev => prev.map(f =>
-            f.id === fileToProcess.id ? { ...f, status: 'analyzing', progress: 0 } : f
-        ));
-
-        try {
-            const fileData = fileToProcess.fileData ?? await window.electronAPI.readFile(fileToProcess.path);
-            const result = await analyzeAudioKey(fileData, (progress) => {
-                setFiles(prev => prev.map(f =>
-                    f.id === fileToProcess.id ? { ...f, progress } : f
-                ));
-            });
-
-            setFiles(prev => prev.map(f =>
-                f.id === fileToProcess.id ? {
-                    ...f,
-                    status: 'done',
-                    keyInfo: result.keyInfo,
-                    chromagramData: result.chromagramData,
-                    progress: 100
-                } : f
-            ));
-        } catch (error) {
-            console.error('Analysis failed:', error);
-            setFiles(prev => prev.map(f =>
-                f.id === fileToProcess.id ? { ...f, status: 'error', error: error.message } : f
-            ));
-        } finally {
-            setDecoderBusy(false);
-        }
-    }, [files]);
-
-    useEffect(() => {
-        if (!pendingCount || decoderBusy) return;
-        const timer = setTimeout(processNextFile, 100);
-        return () => clearTimeout(timer);
-    }, [pendingCount, decoderBusy, processNextFile]);
-
-    const handleExport = useCallback(async (format) => {
+    async function handleExport(format) {
         const data = formatResults(files, format);
         if (!data) return;
 
@@ -108,44 +40,38 @@ export default function App() {
             a.click();
             URL.revokeObjectURL(url);
         }
-    }, [files]);
+    }
 
-    const handleShowDetails = useCallback((file) => {
-        setSelectedFile(file);
-    }, []);
-
-    const handleStopAnalysis = useCallback(() => {
-        setFiles(prev => prev.filter(f => f.status === 'done' || f.status === 'error'));
-    }, []);
-
-    const handleClearQueue = useCallback(() => {
-        setFiles([]);
+    function clearQueue() {
+        queue.clear();
         setSelectedFile(null);
         setShowBatchProgress(false);
-    }, []);
-
-    const handleDismissProgress = useCallback(() => {
-        if (isAnalyzing) handleStopAnalysis();
-        setShowBatchProgress(false);
-    }, [isAnalyzing, handleStopAnalysis]);
+    }
 
     return (
         <div className="app">
+            <input
+                ref={folder}
+                type="file"
+                webkitdirectory=""
+                hidden
+                onChange={event => {
+                    addFiles(event.target.files);
+                    event.target.value = '';
+                }}
+            />
             <Header
-                onSelectFolder={handleSelectFolder}
+                onSelectFolder={() => folder.current.click()}
                 onExport={handleExport}
-                onStopAnalysis={handleStopAnalysis}
-                onClearQueue={handleClearQueue}
+                onStopAnalysis={queue.stop}
+                onClearQueue={clearQueue}
                 fileCount={files.length}
                 canExport={completedCount > 0}
-                isAnalyzing={isAnalyzing}
-                pendingCount={pendingCount}
+                active={active}
             />
 
             <main className="main-content">
-                <DropZone
-                    onFilesAdded={handleFilesAdded}
-                />
+                <DropZone onFilesAdded={addFiles} />
 
                 <div className="results-panel">
                     <div className="results-header">
@@ -157,8 +83,8 @@ export default function App() {
                         </h2>
                     </div>
 
-                    {files.length > 0 && (
-                        <div className={`batch-progress-container ${showBatchProgress ? 'visible' : ''}`}>
+                    {files.length > 0 && showBatchProgress && (
+                        <div className="batch-progress-container">
                             <div className="batch-progress">
                                 <div className="batch-progress-header">
                                     <div className="batch-info">
@@ -170,23 +96,24 @@ export default function App() {
                                     </div>
                                     <button
                                         className="progress-close-btn"
-                                        onClick={handleDismissProgress}
+                                        onClick={() => setShowBatchProgress(false)}
+                                        aria-label="Hide progress"
                                         title="Hide progress"
                                     >
-                                        ✕
+                                        ×
                                     </button>
                                 </div>
                                 <div className="progress-bar">
                                     <div
                                         className="progress-bar-fill"
-                                        style={{ width: `${files.length ? ((completedCount + errorCount) / files.length) * 100 : 0}%` }}
+                                        style={{ width: `${((completedCount + errorCount) / files.length) * 100}%` }}
                                     />
                                 </div>
                             </div>
                         </div>
                     )}
 
-                    <FileList files={files} onShowDetails={handleShowDetails} />
+                    <FileList files={files} onShowDetails={setSelectedFile} />
                 </div>
             </main>
 
@@ -207,7 +134,7 @@ export default function App() {
                         </div>
                     )}
                 </div>
-                <div className="footer-version" onClick={() => setShowChangelog(true)}>v1.2.4</div>
+                <button className="footer-version" onClick={() => setShowChangelog(true)}>v{version}</button>
             </footer>
 
             {selectedFile && (

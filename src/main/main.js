@@ -63,40 +63,6 @@ app.on('activate', () => {
     }
 });
 
-ipcMain.handle('select-folder', async () => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-        properties: ['openDirectory'],
-        title: 'Select Folder for Batch Analysis',
-    });
-
-    if (result.canceled) {
-        return null;
-    }
-
-    return result.filePaths[0];
-});
-
-const audioExtensions = new Set(['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.aiff', '.aif']);
-const BATCH_SIZE = 50;
-
-ipcMain.handle('scan-folder', async ({ sender }, folderPath) => {
-    const entries = await fs.promises.readdir(folderPath, { withFileTypes: true });
-    if (sender.isDestroyed()) return;
-
-    let batch = [];
-    for (const entry of entries) {
-        if (!entry.isFile() || !audioExtensions.has(path.extname(entry.name).toLowerCase())) continue;
-        batch.push({ name: entry.name, path: path.join(folderPath, entry.name) });
-        if (batch.length === BATCH_SIZE) {
-            sender.send('scan-progress', batch);
-            batch = [];
-        }
-    }
-    if (batch.length) sender.send('scan-progress', batch);
-});
-
-ipcMain.handle('read-file', (event, filePath) => fs.promises.readFile(filePath));
-
 ipcMain.handle('save-export', async (event, { data, format }) => {
     const result = await dialog.showSaveDialog(mainWindow, {
         title: 'Export Results',
@@ -114,7 +80,7 @@ ipcMain.handle('save-export', async (event, { data, format }) => {
         await fs.promises.writeFile(result.filePath, data);
         return true;
     } catch (error) {
-        console.error('Error saving file:', error);
+        dialog.showErrorBox('Could not save results', error.message);
         return false;
     }
 });

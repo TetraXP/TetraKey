@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import '@fontsource-variable/inter';
 import './styles/index.css';
 
 // Electron would otherwise navigate to the dropped file.
