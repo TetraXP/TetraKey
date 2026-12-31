@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+- Replaced Electron and the browser audio pipeline with a native Rust desktop app and a separate command-line build.
+- Analyze the full track with tuning correction and bounded pitch history. Silent, unpitched and very short inputs can return an error.
+- Inspect the key, compatible keys and chromagram together. The new display uses a fixed palette. Release notes live here.
+- Export the same CSV columns and JSON fields from either build. Scores can change because the analyzer now considers the whole recording.
+
+## Earlier unreleased Electron changes
 
 - Keep keyboard focus inside analysis and patch notes. Escape closes help before the dialog, and narrow windows keep controls in view.
 - Analyze up to 30 seconds instead of the first 4.7 seconds. Separate neighboring bass notes and align the graph with the decoded duration.

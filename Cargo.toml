@@ -1,0 +1,30 @@
+[package]
+name = "tetrakey"
+version = "2.0.0"
+edition = "2024"
+description = "Offline musical key analysis for desktop and terminal"
+license = "MIT"
+repository = "https://github.com/TetraXP/TetraKey"
+publish = false
+
+[features]
+default = ["desktop"]
+desktop = ["dep:eframe", "dep:rfd", "dep:image"]
+
+[dependencies]
+eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit"], optional = true }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"], optional = true }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+symphonia = { version = "0.5.5", default-features = false, features = ["aac", "alac", "aiff", "flac", "isomp4", "mp3", "ogg", "pcm", "vorbis", "wav"] }
+rustfft = { version = "6.4", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+codegen-units = 8
+
+[profile.dev]
+debug = 0

@@ -1,33 +1,46 @@
 # TetraKey
 
-Estimate the key of a track before a mix. Drop files into the desktop app or select a folder, then open a result to see which pitches drove the estimate. Export the batch as CSV or JSON with key, mode, Camelot, Open Key and confidence.
+Drop a track or folder into TetraKey to estimate its key. Select a result to see the pitches behind the estimate, its Camelot and Open Key labels, and three compatible keys. Audio stays on your machine.
 
-## Run from source
+[Download for Linux or Windows](https://github.com/TetraXP/TetraKey/releases) · [Changelog](CHANGELOG.md)
 
-Use Node.js 22.12 or later. The development and Linux packaging checks use Node.js 24.
+![TetraKey showing the pitches of an A minor test chord over time](docs/analysis.png)
+
+## Desktop
+
+Open files with Ctrl+O or a folder with Ctrl+Shift+O. On macOS, use Command. Folders include only the files directly inside them. TetraKey reads one track at a time. **Stop** keeps finished results. **Export** saves successful tracks as CSV or JSON.
+
+Hover over the chromagram to inspect a pitch at a particular time. Each column shows pitch strength relative to the strongest pitch in that interval. The ring summarizes the whole track.
+
+The decoder accepts MP3, PCM WAV and AIFF, FLAC, Ogg Vorbis, AAC and supported AAC or ALAC tracks in M4A or MP4. A file extension alone does not guarantee codec support.
+
+## Terminal
+
+Use the CLI archive for scripts. It needs no display or audio device.
 
 ```sh
-git clone https://github.com/TetraXP/TetraKey.git
-cd TetraKey
-npm ci
-npm test
-npm run dev
+tetrakey --json "take 1.wav" mix.flac
+tetrakey --csv ./tracks > keys.csv
 ```
 
-Vite starts on port 5173 and opens Electron. The first development run may download the Electron binary. Use `npm run build` for the host platform or `npm run build -- --linux --dir` for an unpacked Linux app in `dist-electron/linux-unpacked`.
+Successful rows go to stdout and errors to stderr. Exit codes are 0 for success, 1 if any input failed, and 2 for invalid arguments or an output error. Use `--` before filenames starting with a dash.
 
-Run `npm run test:desktop` with a display to verify offline decoding, dialogs and JSON export in Electron. On headless Linux, use `xvfb-run -a npm run test:desktop`. To check a packaged build, run `node scripts/desktop.mjs dist-electron/linux-unpacked/tetrakey` or supply the executable for your platform.
+## How the estimate works
 
-The packaged app works offline, including the first analysis. It bundles [FFmpeg core 0.12.10](https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10) (GPL-2.0-or-later) and [Inter](https://github.com/rsms/inter) (OFL-1.1).
+The [analyzer](src/dsp.rs) streams the full recording through overlapping 4,096-sample windows. It estimates tuning from spectral peaks, groups pitches by note and compares their combined strength with the 24 Krumhansl–Kessler major and minor profiles. The display keeps up to 256 time columns per track.
 
-**Open folder** takes MP3, WAV, FLAC, M4A, OGG, AIFF and AIF files from the selected folder only. Files are read one at a time. Hiding progress leaves the batch running. **Stop** discards the current and waiting tracks and keeps finished results. The decoder finishes its current operation before starting another batch.
+**Profile match** is the best correlation scaled to 0–100. The export calls this field `confidence`. A score of 80 means a correlation of about 0.6. It gives no probability of a correct answer. A key change, a sparse melody or a relative major and minor pair can make the result ambiguous.
 
-## What the score measures
+## Build
 
-The [analyzer](src/renderer/utils/audioAnalysis.js) decodes the first 30 seconds or the whole track if shorter, in mono at 22,050 Hz. The [chromagram](src/renderer/utils/chromagram.mjs) uses up to 100 evenly spaced windows across that interval. Each window contains up to 8,192 samples. Clips shorter than 2,048 samples and silent clips produce an error.
+Use a current stable Rust toolchain. The desktop needs OpenGL and a windowing system. On Linux, use an XDG desktop portal or Zenity for file dialogs.
 
-A Hann window tapers each frame. Goertzel filters measure the notes from C1 through B4 at their exact frequencies. The display scales each column to its own peak. The estimate uses the accumulated magnitudes before that display scaling.
+```sh
+cargo build --locked --release
+cargo test --locked --all-targets
+cargo clippy --locked --all-targets -- -D warnings
+```
 
-TetraKey compares the result with the Krumhansl–Kessler major and minor profiles in all twelve keys. The confidence field rescales the highest Pearson correlation from −1…1 to 0…100. An 80 means a correlation of about 0.6. It does **not** mean the key is correct 80% of the time.
+For a terminal-only build, run `cargo build --locked --release --no-default-features`. Both builds write to `target/release` under the same executable name.
 
-[Key mappings](src/shared/keyMappings.mjs) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
+[MIT](LICENSE)
