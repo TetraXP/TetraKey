@@ -28,26 +28,26 @@ function createWindow() {
 
     mainWindow.setMenu(null);
 
-    ipcMain.on('window-min', () => mainWindow?.minimize());
-    ipcMain.on('window-max', () => {
-        if (mainWindow?.isMaximized()) {
-            mainWindow.unmaximize();
-        } else {
-            mainWindow?.maximize();
-        }
-    });
-    ipcMain.on('window-close', () => mainWindow?.close());
-
-    if (process.env.NODE_ENV !== 'production') {
-        mainWindow.loadURL('http://localhost:5173');
-    } else {
+    if (app.isPackaged || process.env.NODE_ENV === 'production') {
         mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'));
+    } else {
+        mainWindow.loadURL('http://localhost:5173');
     }
 
     mainWindow.on('closed', () => {
         mainWindow = null;
     });
 }
+
+ipcMain.on('window-min', () => mainWindow?.minimize());
+ipcMain.on('window-max', () => {
+    if (mainWindow?.isMaximized()) {
+        mainWindow.unmaximize();
+    } else {
+        mainWindow?.maximize();
+    }
+});
+ipcMain.on('window-close', () => mainWindow?.close());
 
 app.whenReady().then(createWindow);
 
@@ -76,74 +76,26 @@ ipcMain.handle('select-folder', async () => {
     return result.filePaths[0];
 });
 
-ipcMain.handle('scan-folder', async (event, folderPath) => {
-    const audioExtensions = ['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.aiff', '.aif'];
+const audioExtensions = new Set(['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.aiff', '.aif']);
+const BATCH_SIZE = 50;
 
-    fs.readdir(folderPath, { withFileTypes: true }, (err, dirents) => {
-        if (err) {
-            console.error('Error reading folder:', err);
-            return;
+ipcMain.handle('scan-folder', async ({ sender }, folderPath) => {
+    const entries = await fs.promises.readdir(folderPath, { withFileTypes: true });
+    if (sender.isDestroyed()) return;
+
+    let batch = [];
+    for (const entry of entries) {
+        if (!entry.isFile() || !audioExtensions.has(path.extname(entry.name).toLowerCase())) continue;
+        batch.push({ name: entry.name, path: path.join(folderPath, entry.name) });
+        if (batch.length === BATCH_SIZE) {
+            sender.send('scan-progress', batch);
+            batch = [];
         }
-
-        const BATCH_SIZE = 50;
-        let batch = [];
-
-        for (const dirent of dirents) {
-            if (dirent.isFile()) {
-                const ext = path.extname(dirent.name).toLowerCase();
-                if (audioExtensions.includes(ext)) {
-                    batch.push({
-                        name: dirent.name,
-                        path: path.join(folderPath, dirent.name)
-                    });
-
-                    if (batch.length >= BATCH_SIZE) {
-                        mainWindow.webContents.send('scan-progress', batch);
-                        batch = [];
-                    }
-                }
-            }
-        }
-
-        if (batch.length > 0) {
-            mainWindow.webContents.send('scan-progress', batch);
-        }
-
-        // An empty batch tells the renderer the scan is complete.
-        mainWindow.webContents.send('scan-progress', []);
-    });
-
-    return true;
-});
-
-ipcMain.handle('read-file', async (event, filePath) => {
-    try {
-        const buffer = fs.readFileSync(filePath);
-        return buffer;
-    } catch (error) {
-        console.error('Error reading file:', error);
-        return null;
     }
+    if (batch.length) sender.send('scan-progress', batch);
 });
 
-ipcMain.handle('analyze-audio-metadata', async (event, filePath) => {
-    try {
-        const mm = require('music-metadata');
-        const metadata = await mm.parseFile(filePath);
-
-        return {
-            duration: metadata.format.duration,
-            sampleRate: metadata.format.sampleRate,
-            bitrate: metadata.format.bitrate,
-            codec: metadata.format.codec,
-            title: metadata.common.title,
-            artist: metadata.common.artist,
-        };
-    } catch (error) {
-        console.error('Error analyzing metadata:', error);
-        return null;
-    }
-});
+ipcMain.handle('read-file', (event, filePath) => fs.promises.readFile(filePath));
 
 ipcMain.handle('save-export', async (event, { data, format }) => {
     const result = await dialog.showSaveDialog(mainWindow, {
@@ -159,7 +111,7 @@ ipcMain.handle('save-export', async (event, { data, format }) => {
     }
 
     try {
-        fs.writeFileSync(result.filePath, data);
+        await fs.promises.writeFile(result.filePath, data);
         return true;
     } catch (error) {
         console.error('Error saving file:', error);

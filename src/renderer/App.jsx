@@ -5,17 +5,18 @@ import FileList from './components/FileList';
 import AnalysisModal from './components/AnalysisModal';
 import ChangelogModal from './components/ChangelogModal';
 import { analyzeAudioKey } from './utils/audioAnalysis';
+import { formatResults } from './utils/formatResults.mjs';
 
 export default function App() {
-
     const [files, setFiles] = useState([]);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [decoderBusy, setDecoderBusy] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
     const [showBatchProgress, setShowBatchProgress] = useState(false);
     const [showChangelog, setShowChangelog] = useState(false);
 
     const completedCount = files.filter(f => f.status === 'done').length;
     const errorCount = files.filter(f => f.status === 'error').length;
+    const isAnalyzing = files.some(f => f.status === 'analyzing');
     const pendingCount = files.filter(f => f.status === 'pending').length;
 
     const handleFilesAdded = useCallback((newFiles) => {
@@ -29,65 +30,38 @@ export default function App() {
             return;
         }
 
-        const folderPath = await window.electronAPI.selectFolder();
-        if (!folderPath) return;
-
-        await window.electronAPI.scanFolder(folderPath);
+        try {
+            const folderPath = await window.electronAPI.selectFolder();
+            if (folderPath) await window.electronAPI.scanFolder(folderPath);
+        } catch (error) {
+            console.error('Folder scan failed:', error);
+        }
     }, []);
 
     useEffect(() => {
         if (!window.electronAPI) return;
 
-        const handleScanProgress = (filesBatch) => {
-            if (!filesBatch || filesBatch.length === 0) return;
-
-            const newFiles = filesBatch.map(file => ({
-                id: `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                name: file.name,
-                path: file.path,
+        return window.electronAPI.onScanProgress(batch => {
+            handleFilesAdded(batch.map(file => ({
+                ...file,
+                id: crypto.randomUUID(),
                 status: 'pending',
-                key: null,
-            }));
-
-            setFiles(prev => [...prev, ...newFiles]);
-            setShowBatchProgress(true);
-        };
-
-        window.electronAPI.onScanProgress(handleScanProgress);
-
-        return () => {
-            window.electronAPI.removeScanListener();
-        };
-    }, []);
+            })));
+        });
+    }, [handleFilesAdded]);
 
     const processNextFile = useCallback(async () => {
-        const pendingFiles = files.filter(f => f.status === 'pending');
-        if (pendingFiles.length === 0) {
-            setIsAnalyzing(false);
-            return;
-        }
+        const fileToProcess = files.find(f => f.status === 'pending');
+        if (!fileToProcess) return;
 
-        setIsAnalyzing(true);
-        const fileToProcess = pendingFiles[0];
-
+        // Stop removes rows immediately, but the shared decoder must finish before the next file.
+        setDecoderBusy(true);
         setFiles(prev => prev.map(f =>
             f.id === fileToProcess.id ? { ...f, status: 'analyzing', progress: 0 } : f
         ));
 
         try {
-            let fileData;
-
-            if (fileToProcess.fileData) {
-                fileData = fileToProcess.fileData;
-            }
-            else if (fileToProcess.path && window.electronAPI) {
-                const buffer = await window.electronAPI.readFile(fileToProcess.path);
-                if (!buffer) throw new Error('Failed to read file');
-                fileData = buffer;
-            } else {
-                throw new Error('No file data available');
-            }
-
+            const fileData = fileToProcess.fileData ?? await window.electronAPI.readFile(fileToProcess.path);
             const result = await analyzeAudioKey(fileData, (progress) => {
                 setFiles(prev => prev.map(f =>
                     f.id === fileToProcess.id ? { ...f, progress } : f
@@ -108,46 +82,20 @@ export default function App() {
             setFiles(prev => prev.map(f =>
                 f.id === fileToProcess.id ? { ...f, status: 'error', error: error.message } : f
             ));
+        } finally {
+            setDecoderBusy(false);
         }
-
-        setIsAnalyzing(false);
     }, [files]);
 
     useEffect(() => {
-        const hasPending = files.some(f => f.status === 'pending');
-        const hasAnalyzing = files.some(f => f.status === 'analyzing');
-
-        if (hasPending && !hasAnalyzing) {
-            const timer = setTimeout(() => {
-                processNextFile();
-            }, 100);
-            return () => clearTimeout(timer);
-        }
-    }, [files, processNextFile]);
+        if (!pendingCount || decoderBusy) return;
+        const timer = setTimeout(processNextFile, 100);
+        return () => clearTimeout(timer);
+    }, [pendingCount, decoderBusy, processNextFile]);
 
     const handleExport = useCallback(async (format) => {
-        const completedFiles = files.filter(f => f.status === 'done' && f.keyInfo);
-
-        if (completedFiles.length === 0) return;
-
-        let data;
-
-        if (format === 'csv') {
-            const header = 'Filename,Key,Mode,Camelot,Open Key,Confidence';
-            const rows = completedFiles.map(f =>
-                `"${f.name}","${f.keyInfo.key}","${f.keyInfo.mode}","${f.keyInfo.camelot}","${f.keyInfo.openKey}","${f.keyInfo.confidence || 'N/A'}"`
-            );
-            data = [header, ...rows].join('\n');
-        } else {
-            data = JSON.stringify(completedFiles.map(f => ({
-                filename: f.name,
-                key: f.keyInfo.key,
-                mode: f.keyInfo.mode,
-                camelot: f.keyInfo.camelot,
-                openKey: f.keyInfo.openKey,
-                confidence: f.keyInfo.confidence,
-            })), null, 2);
-        }
+        const data = formatResults(files, format);
+        if (!data) return;
 
         if (window.electronAPI) {
             await window.electronAPI.saveExport(data, format);
@@ -168,7 +116,6 @@ export default function App() {
 
     const handleStopAnalysis = useCallback(() => {
         setFiles(prev => prev.filter(f => f.status === 'done' || f.status === 'error'));
-        setIsAnalyzing(false);
     }, []);
 
     const handleClearQueue = useCallback(() => {
@@ -178,12 +125,9 @@ export default function App() {
     }, []);
 
     const handleDismissProgress = useCallback(() => {
-        if (isAnalyzing) {
-            setFiles(prev => prev.filter(f => f.status === 'done' || f.status === 'error'));
-            setIsAnalyzing(false);
-        }
+        if (isAnalyzing) handleStopAnalysis();
         setShowBatchProgress(false);
-    }, [isAnalyzing]);
+    }, [isAnalyzing, handleStopAnalysis]);
 
     return (
         <div className="app">

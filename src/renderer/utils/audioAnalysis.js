@@ -7,58 +7,21 @@ const MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.6
 const MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-let ffmpeg = null;
-let ffmpegLoaded = false;
-let ffmpegLoading = false;
-let currentProgressCallback = null;
+const ffmpeg = new FFmpeg();
 
-async function initFFmpeg() {
-    if (ffmpegLoaded && ffmpeg) return ffmpeg;
-
-    if (ffmpegLoading) {
-        while (ffmpegLoading) {
-            await new Promise(r => setTimeout(r, 100));
-        }
-        return ffmpeg;
-    }
-
-    ffmpegLoading = true;
-    ffmpeg = new FFmpeg();
-
-    ffmpeg.on('progress', ({ progress }) => {
-        if (currentProgressCallback) {
-            currentProgressCallback(15 + Math.min(progress, 1) * 30);
-        }
-    });
-
-    try {
+async function decodeWithFFmpeg(fileData, onProgress) {
+    if (!ffmpeg.loaded) {
         await ffmpeg.load({
             coreURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js',
             wasmURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
         });
-        ffmpegLoaded = true;
-    } catch (e) {
-        console.error('[TetraKey] FFmpeg load failed:', e);
-        ffmpegLoading = false;
-        throw e;
     }
-
-    ffmpegLoading = false;
-    return ffmpeg;
-}
-
-async function decodeWithFFmpeg(fileData, onProgress) {
-    currentProgressCallback = onProgress;
-
-    const ffmpegInstance = await initFFmpeg();
     onProgress?.(18);
 
     let inputData;
     if (fileData instanceof File) {
         inputData = await fetchFile(fileData);
-    } else if (fileData instanceof ArrayBuffer) {
-        inputData = new Uint8Array(fileData);
-    } else if (Array.isArray(fileData)) {
+    } else if (fileData instanceof ArrayBuffer || Array.isArray(fileData)) {
         inputData = new Uint8Array(fileData);
     } else if (fileData instanceof Uint8Array) {
         inputData = fileData;
@@ -68,29 +31,32 @@ async function decodeWithFFmpeg(fileData, onProgress) {
 
     onProgress?.(22);
 
-    await ffmpegInstance.writeFile('input', inputData);
-    onProgress?.(25);
+    const report = ({ progress }) => onProgress?.(15 + Math.min(progress, 1) * 30);
+    ffmpeg.on('progress', report);
 
-    await ffmpegInstance.exec([
-        '-i', 'input',
-        '-t', '30',
-        '-ac', '1',
-        '-ar', '22050',
-        '-f', 's16le',
-        '-acodec', 'pcm_s16le',
-        'output.pcm'
-    ]);
-
-    onProgress?.(50);
-
-    const pcmData = await ffmpegInstance.readFile('output.pcm');
-    onProgress?.(52);
-
+    let pcmData;
     try {
-        await ffmpegInstance.deleteFile('input');
-        await ffmpegInstance.deleteFile('output.pcm');
-    } catch (e) {
-        console.warn('[TetraKey] Cleanup warning:', e.message);
+        await ffmpeg.writeFile('input', inputData);
+        onProgress?.(25);
+
+        const exitCode = await ffmpeg.exec([
+            '-i', 'input',
+            '-t', '30',
+            '-ac', '1',
+            '-ar', '22050',
+            '-f', 's16le',
+            '-acodec', 'pcm_s16le',
+            'output.pcm'
+        ]);
+        if (exitCode !== 0) throw new Error('Failed to decode audio');
+
+        onProgress?.(50);
+        pcmData = await ffmpeg.readFile('output.pcm');
+        onProgress?.(52);
+    } finally {
+        ffmpeg.off('progress', report);
+        // A failed decode may leave either file behind for the next track.
+        await Promise.allSettled([ffmpeg.deleteFile('input'), ffmpeg.deleteFile('output.pcm')]);
     }
 
     const int16 = new Int16Array(pcmData.buffer);
@@ -100,7 +66,6 @@ async function decodeWithFFmpeg(fileData, onProgress) {
     }
 
     onProgress?.(55);
-    currentProgressCallback = null;
     return { samples, sampleRate: 22050 };
 }
 
@@ -217,28 +182,22 @@ function correlateWithProfiles(chromagram) {
 }
 
 export async function analyzeAudioKey(fileData, onProgress) {
-    try {
-        onProgress?.(2);
+    onProgress?.(2);
 
-        const { samples, sampleRate } = await decodeWithFFmpeg(fileData, onProgress);
-        const { chromagram, frames, frameSeconds } = extractChromagramWithFrames(samples, sampleRate, onProgress);
-        onProgress?.(90);
+    const { samples, sampleRate } = await decodeWithFFmpeg(fileData, onProgress);
+    const { chromagram, frames, frameSeconds } = extractChromagramWithFrames(samples, sampleRate, onProgress);
+    onProgress?.(90);
 
-        const result = correlateWithProfiles(chromagram);
-        onProgress?.(95);
+    const result = correlateWithProfiles(chromagram);
+    onProgress?.(95);
 
-        const keyInfo = getKeyInfo(result.key, result.mode);
-        keyInfo.confidence = Math.round(result.confidence);
+    const keyInfo = getKeyInfo(result.key, result.mode);
+    keyInfo.confidence = Math.round(result.confidence);
 
-        onProgress?.(100);
+    onProgress?.(100);
 
-        return {
-            keyInfo,
-            chromagramData: { frames, chromagram, frameSeconds }
-        };
-    } catch (error) {
-        console.error('[TetraKey] Error:', error.message);
-        currentProgressCallback = null;
-        throw error;
-    }
+    return {
+        keyInfo,
+        chromagramData: { frames, chromagram, frameSeconds }
+    };
 }

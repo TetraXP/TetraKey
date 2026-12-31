@@ -4,27 +4,17 @@ import Tooltip from './Tooltip';
 
 export default function KeyDisplay({ keyInfo }) {
     const [showHelp, setShowHelp] = React.useState(false);
+    React.useEffect(() => {
+        if (!showHelp) return;
+        const dismiss = () => setShowHelp(false);
+        document.addEventListener('click', dismiss);
+        return () => document.removeEventListener('click', dismiss);
+    }, [showHelp]);
+
     if (!keyInfo) return null;
 
     const bgColor = CAMELOT_COLORS[keyInfo.camelot] || '#6366f1';
     const label = `${keyInfo.key}${keyInfo.mode === 'minor' ? 'm' : ''}`;
-    const isLong = label.length > 2;
-
-    React.useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (showHelp) {
-                setShowHelp(false);
-            }
-        };
-
-        if (showHelp) {
-            document.addEventListener('click', handleClickOutside);
-        }
-
-        return () => {
-            document.removeEventListener('click', handleClickOutside);
-        };
-    }, [showHelp]);
 
     return (
         <div className="key-display" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '12px' }}>

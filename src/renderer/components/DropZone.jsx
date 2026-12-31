@@ -30,12 +30,10 @@ export default function DropZone({ onFilesAdded }) {
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 audioFiles.push({
-                    id: `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                    id: crypto.randomUUID(),
                     name: file.name,
-                    path: file.path || null,
                     fileData: new Uint8Array(arrayBuffer),
                     status: 'pending',
-                    key: null,
                 });
             } catch (err) {
                 console.error('Failed to read file:', file.name, err);
@@ -84,7 +82,7 @@ export default function DropZone({ onFilesAdded }) {
                 ref={inputRef}
                 type="file"
                 multiple
-                accept=".mp3,.wav,.flac,.m4a,.ogg,.aiff,.aif"
+                accept={SUPPORTED_FORMATS.map(format => `.${format}`).join(',')}
                 style={{ display: 'none' }}
                 onChange={handleInputChange}
             />
