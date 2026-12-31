@@ -1,24 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useId } from 'react';
 import logoIcon from '../assets/icon.svg';
 
 export default function Header({ onSelectFolder, onExport, onStopAnalysis, onClearQueue, fileCount, canExport, active }) {
-    const [showExport, setShowExport] = useState(false);
-    const exportRef = useRef(null);
-
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (exportRef.current && !exportRef.current.contains(event.target)) {
-                setShowExport(false);
-            }
-        }
-
-        if (showExport) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [showExport]);
+    const exportId = useId();
 
     return (
         <header className="header">
@@ -44,26 +28,26 @@ export default function Header({ onSelectFolder, onExport, onStopAnalysis, onCle
                     </button>
                 )}
 
-                <div className="export-menu" ref={exportRef}>
-                    <button
-                        className={`header-btn ${showExport ? 'active' : ''}`}
-                        onClick={() => setShowExport(!showExport)}
-                        disabled={!canExport}
-                        aria-expanded={showExport} aria-label="Export results" title="Export results"
-                    >
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
-                    </button>
-
-                    {showExport && canExport && (
-                        <div className="export-dropdown">
-                            <button onClick={() => { onExport('csv'); setShowExport(false); }}>
-                                Export (CSV)
-                            </button>
-                            <button onClick={() => { onExport('json'); setShowExport(false); }}>
-                                Export (JSON)
-                            </button>
-                        </div>
-                    )}
+                <button
+                    className="header-btn"
+                    popovertarget={exportId}
+                    disabled={!canExport}
+                    aria-label="Export results"
+                    title="Export results"
+                >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+                </button>
+                <div className="export-dropdown" id={exportId} popover="auto">
+                    {['csv', 'json'].map(format => (
+                        <button
+                            key={format}
+                            popovertarget={exportId}
+                            popovertargetaction="hide"
+                            onClick={() => onExport(format)}
+                        >
+                            Export ({format.toUpperCase()})
+                        </button>
+                    ))}
                 </div>
 
                 {window.electronAPI && (

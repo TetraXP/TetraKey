@@ -36,7 +36,7 @@ export default function DropZone({ onFilesAdded }) {
                 }}
             />
             <div className="drop-zone-icon">♪</div>
-            <h3>Drop audio files here</h3>
+            <span className="drop-title">Drop audio files here</span>
             <p>or click to browse</p>
             <div className="drop-zone-formats">
                 {formats.map(format => (

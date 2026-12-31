@@ -1,62 +1,75 @@
 import React from 'react';
-import { CAMELOT_COLORS } from '../../shared/keyMappings.mjs';
+import { CAMELOT_COLORS, getCompatibleKeys, MUSICAL_KEYS } from '../../shared/keyMappings.mjs';
 import Tooltip from './Tooltip';
 
-export default function KeyDisplay({ keyInfo }) {
-    const [showHelp, setShowHelp] = React.useState(false);
-    React.useEffect(() => {
-        if (!showHelp) return;
-        const dismiss = () => setShowHelp(false);
-        document.addEventListener('click', dismiss);
-        return () => document.removeEventListener('click', dismiss);
-    }, [showHelp]);
+function shortName({ key, mode }) {
+    return key + (mode === 'minor' ? 'm' : '');
+}
 
-    if (!keyInfo) return null;
+function Notation({ info }) {
+    const label = <>{info.camelot} <span aria-hidden="true">•</span> {info.openKey}</>;
+    return (
+        <Tooltip className="modal-chip info" title={`Harmonic mixing keys, ${info.camelot} and ${info.openKey}`} label={label}>
+            Camelot and Open Key label the same key on two mixing wheels.
+            Adjacent numbers with the same letter share most of their notes.
+        </Tooltip>
+    );
+}
 
-    const bgColor = CAMELOT_COLORS[keyInfo.camelot] || '#6366f1';
-    const label = `${keyInfo.key}${keyInfo.mode === 'minor' ? 'm' : ''}`;
+function MixKeys({ info }) {
+    const matches = getCompatibleKeys(info.camelot)
+        .filter(code => code !== info.camelot)
+        .map(code => MUSICAL_KEYS.find(key => key.camelot === code));
+    if (!matches.length) return null;
+    const label = (
+        <>
+            Mix
+            {matches.map(key => (
+                <span className="compatible-key" key={key.camelot} style={{ '--key-color': CAMELOT_COLORS[key.camelot] }}>
+                    {shortName(key)}
+                </span>
+            ))}
+        </>
+    );
+    return (
+        <Tooltip className="mix-keys" title={`Compatible keys for ${shortName(info)}`} label={label}>
+            {matches.map(shortName).join(', ')} are the two neighboring keys and the relative {info.mode === 'major' ? 'minor' : 'major'}.
+        </Tooltip>
+    );
+}
+
+export default function KeyDisplay({ keyInfo, filename }) {
+    const label = shortName(keyInfo);
+    const badge = (
+        <span
+            className={filename ? 'result-camelot' : 'camelot-badge'}
+            style={{ '--key-color': CAMELOT_COLORS[keyInfo.camelot] }}
+            title={keyInfo.display}
+        >
+            {label}
+        </span>
+    );
+
+    if (!filename) {
+        return <div className="key-display"><Notation info={keyInfo} />{badge}</div>;
+    }
 
     return (
-        <div className="key-display" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-                className="modal-chip info"
-                onClick={(e) => { e.stopPropagation(); setShowHelp(!showHelp); }}
-                title=""
-            >
-                <span>{keyInfo.camelot}</span>
-                <span className="modal-chip-separator">•</span>
-                <span>{keyInfo.openKey}</span>
-
-                {showHelp && (
-                    <Tooltip>
-                        <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Harmonic Mixing Keys</strong>
-                        <div style={{ marginBottom: '8px', color: '#a1a1aa' }}>
-                            <span style={{ color: '#a78bfa' }}>Camelot Code ({keyInfo.camelot}):</span> Adjacent numbers mix comfortably.
-                        </div>
-                        <div>
-                            <span style={{ color: '#22d3ee' }}>Open Key ({keyInfo.openKey}):</span> Alternative notation.
-                        </div>
+        <div className="analysis-result-card">
+            {badge}
+            <div className="result-info">
+                <div className="result-filename" title={filename}>{filename}</div>
+                <div className="result-controls">
+                    <Notation info={keyInfo} />
+                    <Tooltip
+                        className={`modal-chip confidence${keyInfo.confidence > 80 ? ' high' : ''}`}
+                        title={`Key profile match, ${keyInfo.confidence}%`}
+                        label={`${keyInfo.confidence}%`}
+                    >
+                        The score scales the closest key correlation to 0–100. A sparse intro or a key change can skew the result.
                     </Tooltip>
-                )}
-            </div>
-
-            <div
-                className="camelot-badge"
-                style={{
-                    backgroundColor: bgColor,
-                    width: '40px',
-                    height: '40px',
-                    minWidth: '40px',
-                    padding: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '8px',
-                    flex: '0 0 40px'
-                }}
-                title={`${keyInfo.key} ${keyInfo.mode}`}
-            >
-                <span style={{ fontSize: label.length > 2 ? '14px' : '18px', fontWeight: '800', textShadow: 'none' }}>{label}</span>
+                    <MixKeys info={keyInfo} />
+                </div>
             </div>
         </div>
     );

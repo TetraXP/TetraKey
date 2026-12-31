@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep keyboard focus inside analysis and patch notes. Escape closes help before the dialog, and narrow windows keep controls in view.
 - Analyze up to 30 seconds instead of the first 4.7 seconds. Separate neighboring bass notes and align the graph with the decoded duration.
 - Bundle the decoder and font so the first analysis works offline.
 - Add a folder picker and read one file at a time. Hiding progress now leaves the queue running.

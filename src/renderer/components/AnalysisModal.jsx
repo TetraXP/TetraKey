@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { CAMELOT_COLORS, getCompatibleKeys, MUSICAL_KEYS } from '../../shared/keyMappings.mjs';
+import React, { useEffect, useRef, useState } from 'react';
+import KeyDisplay from './KeyDisplay';
+import Modal from './Modal';
 import Tooltip from './Tooltip';
 import { NOTE_NAMES } from '../utils/keyProfiles.mjs';
 
@@ -65,10 +66,10 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
     const [hoveredTime, setHoveredTime] = useState(null);
     const [hoveredEnergy, setHoveredEnergy] = useState(null);
     const [colorPalette, setColorPalette] = useState('default');
-    const [activePopup, setActivePopup] = useState(null);
+    const paletteId = React.useId();
 
     const palette = COLOR_PALETTES[colorPalette];
-    const lp = 40, bp = 30, tp = 10, rp = 15;
+    const leftPad = 40, bottomPad = 30, topPad = 10, rightPad = 15;
 
     useEffect(() => {
         if (!chromaRef.current || !chromagramData?.frames) return;
@@ -82,50 +83,50 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, width, height);
 
-        const cw = width - lp - rp, ch = height - bp - tp;
+        const cw = width - leftPad - rightPad, ch = height - bottomPad - topPad;
         const fw = cw / frames.length, rh = ch / 12;
 
         frames.forEach((frame, x) => {
             frame.forEach((v, p) => {
                 const hl = hoveredNote === p;
                 ctx.fillStyle = palette.getColor(v, hl);
-                ctx.fillRect(lp + x * fw, tp + (11 - p) * rh, Math.ceil(fw) + 1, Math.ceil(rh));
+                ctx.fillRect(leftPad + x * fw, topPad + (11 - p) * rh, Math.ceil(fw) + 1, Math.ceil(rh));
             });
         });
 
         ctx.strokeStyle = 'rgba(139, 92, 246, 0.12)';
         for (let i = 0; i <= 12; i++) {
             ctx.beginPath();
-            ctx.moveTo(lp, tp + i * rh);
-            ctx.lineTo(width - rp, tp + i * rh);
+            ctx.moveTo(leftPad, topPad + i * rh);
+            ctx.lineTo(width - rightPad, topPad + i * rh);
             ctx.stroke();
         }
 
         if (hoveredNote !== null) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
             ctx.lineWidth = 2;
-            ctx.strokeRect(lp, tp + (11 - hoveredNote) * rh, cw, rh);
+            ctx.strokeRect(leftPad, topPad + (11 - hoveredNote) * rh, cw, rh);
         }
 
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         NOTE_NAMES.forEach((n, i) => {
             ctx.fillStyle = hoveredNote === i ? '#fff' : '#a1a1aa';
-            ctx.font = hoveredNote === i ? 'bold 12px Inter, sans-serif' : '11px Inter, sans-serif';
-            ctx.fillText(n, lp - 8, tp + (11 - i) * rh + rh / 2);
+            ctx.font = hoveredNote === i ? 'bold 12px "Inter Variable", sans-serif' : '11px "Inter Variable", sans-serif';
+            ctx.fillText(n, leftPad - 8, topPad + (11 - i) * rh + rh / 2);
         });
 
         ctx.fillStyle = '#71717a';
-        ctx.font = '10px Inter, sans-serif';
+        ctx.font = '10px "Inter Variable", sans-serif';
         ctx.textAlign = 'center';
-        for (let i = 0; i <= 6; i++) ctx.fillText(`${(span * i / 6).toFixed(2)}s`, lp + (cw / 6) * i, height - bp + 10);
+        for (let i = 0; i <= 6; i++) ctx.fillText(`${(span * i / 6).toFixed(2)}s`, leftPad + (cw / 6) * i, height - bottomPad + 10);
 
         if (hoveredTime !== null) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
             ctx.setLineDash([4, 4]);
             ctx.beginPath();
-            ctx.moveTo(lp + (hoveredTime / span) * cw, tp);
-            ctx.lineTo(lp + (hoveredTime / span) * cw, height - bp);
+            ctx.moveTo(leftPad + (hoveredTime / span) * cw, topPad);
+            ctx.lineTo(leftPad + (hoveredTime / span) * cw, height - bottomPad);
             ctx.stroke();
             ctx.setLineDash([]);
         }
@@ -141,7 +142,7 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, width, height);
 
-        const leftPad = 40, rightPad = 15, topPad = 25, bottomPad = 35;
+        const topPad = 25, bottomPad = 35;
         const chartWidth = width - leftPad - rightPad;
         const chartHeight = height - topPad - bottomPad;
         const barWidth = chartWidth / 12;
@@ -179,21 +180,21 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
             }
 
             ctx.fillStyle = isHovered ? '#ffffff' : '#a1a1aa';
-            ctx.font = isHovered ? 'bold 11px Inter, sans-serif' : '11px Inter, sans-serif';
+            ctx.font = isHovered ? 'bold 11px "Inter Variable", sans-serif' : '11px "Inter Variable", sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
             ctx.fillText(NOTE_NAMES[i], x + barWidth / 2, height - bottomPad + 8);
 
             if (isHovered && barHeight > 15) {
                 ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.font = 'bold 11px "Inter Variable", sans-serif';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(`${Math.round(v * 100)}%`, x + barWidth / 2, y - 5);
             }
         });
 
         ctx.fillStyle = '#71717a';
-        ctx.font = '10px Inter, sans-serif';
+        ctx.font = '10px "Inter Variable", sans-serif';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         for (let i = 0; i <= 4; i++) {
@@ -203,277 +204,93 @@ export default function AnalysisModal({ file, chromagramData, onClose }) {
         }
     }, [chromagramData, hoveredNote]);
 
-    const rafRef = useRef(null);
+    function clearHover() {
+        setHoveredNote(null);
+        setHoveredTime(null);
+        setHoveredEnergy(null);
+    }
 
-    const handleChromaMove = useCallback((e) => {
-        const canvas = chromaRef.current;
-        if (!canvas || !chromagramData?.frames) return;
-
+    function handleChromaMove(event) {
+        const canvas = event.currentTarget;
         const rect = canvas.getBoundingClientRect();
-        const clientX = e.clientX;
-        const clientY = e.clientY;
+        const x = (event.clientX - rect.left) * canvas.width / rect.width - leftPad;
+        const y = (event.clientY - rect.top) * canvas.height / rect.height - topPad;
+        const width = canvas.width - leftPad - rightPad;
+        const height = canvas.height - topPad - bottomPad;
+        if (x < 0 || x >= width || y < 0 || y >= height) return clearHover();
 
-        if (rafRef.current) return;
+        const { frames, frameSeconds } = chromagramData;
+        const frame = Math.floor(x / width * frames.length);
+        const note = 11 - Math.floor(y / height * 12);
+        setHoveredNote(note);
+        setHoveredTime(frame * frameSeconds);
+        setHoveredEnergy(Math.round(frames[frame][note] * 100));
+    }
 
-        rafRef.current = requestAnimationFrame(() => {
-            const x = (clientX - rect.left) * (canvas.width / rect.width);
-            const y = (clientY - rect.top) * (canvas.height / rect.height);
-            const cw = canvas.width - lp - rp, ch = canvas.height - bp - tp;
-
-            if (x >= lp && x <= canvas.width - rp && y >= tp && y <= canvas.height - bp) {
-                const rx = x - lp, ry = y - tp;
-                const { frames, frameSeconds } = chromagramData;
-                const frame = Math.min(frames.length - 1, Math.floor(rx / cw * frames.length));
-                const note = Math.max(0, 11 - Math.floor(ry / ch * 12));
-                setHoveredNote(note);
-                setHoveredTime(frame * frameSeconds);
-                setHoveredEnergy(Math.round(frames[frame][note] * 100));
-            } else {
-                setHoveredNote(null); setHoveredTime(null); setHoveredEnergy(null);
-            }
-            rafRef.current = null;
-        });
-    }, [chromagramData]);
-
-    const handleBarMove = useCallback((e) => {
-        const canvas = barRef.current;
-        if (!canvas) return;
-
-        const clientX = e.clientX;
+    function handleBarMove(event) {
+        const canvas = event.currentTarget;
         const rect = canvas.getBoundingClientRect();
-
-        requestAnimationFrame(() => {
-            const x = (clientX - rect.left) * (canvas.width / rect.width);
-            const leftPad = 40, rightPad = 15;
-            const chartWidth = canvas.width - leftPad - rightPad;
-            const barWidth = chartWidth / 12;
-            const ni = Math.floor((x - leftPad) / barWidth);
-            const newNote = ni >= 0 && ni < 12 ? ni : null;
-            setHoveredNote(prev => prev !== newNote ? newNote : prev);
-        });
-    }, []);
-
-    if (!file) return null;
-    const keyInfo = file.keyInfo;
-    const bgColor = keyInfo ? (CAMELOT_COLORS[keyInfo.camelot] || '#8b5cf6') : '#8b5cf6';
-    const compatibleKeys = keyInfo ? getCompatibleKeys(keyInfo.camelot) : [];
+        const x = (event.clientX - rect.left) * canvas.width / rect.width - leftPad;
+        const note = Math.floor(x / (canvas.width - leftPad - rightPad) * 12);
+        setHoveredNote(note >= 0 && note < 12 ? note : null);
+    }
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal-content analysis-modal" onClick={(e) => {
-                e.stopPropagation();
-                setActivePopup(null);
-            }}>
-                <div className="modal-header">
-                    <div className="modal-title">
-                        <h2>Detailed Analysis</h2>
+        <Modal title="Detailed Analysis" className="analysis-modal" onClose={onClose}>
+            <KeyDisplay keyInfo={file.keyInfo} filename={file.name} />
+            <div className="analysis-section">
+                <div className="section-header">
+                    <h3>Chromagram Over Time</h3>
+                    <div className="theme-icon-dropdown">
+                        <button className="theme-trigger" popovertarget={paletteId} aria-label="Choose color palette" title={palette.name}>
+                            <span className="theme-swatch-icon" style={{ background: palette.gradient }} />
+                        </button>
+                        <div id={paletteId} popover="auto" className="theme-popup">
+                            {Object.entries(COLOR_PALETTES).map(([key, theme]) => (
+                                <button
+                                    key={key}
+                                    className="theme-option"
+                                    aria-pressed={colorPalette === key}
+                                    aria-label={theme.name}
+                                    title={theme.name}
+                                    popovertarget={paletteId}
+                                    popovertargetaction="hide"
+                                    onClick={() => setColorPalette(key)}
+                                >
+                                    <span className="theme-swatch-icon" style={{ background: theme.gradient }} />
+                                </button>
+                            ))}
+                        </div>
+                        <Tooltip className="help-trigger" iconOnly title="Reading the chromagram" label="?">
+                            Each column shows one frame. The brightest pitch class in that frame sets the scale for the other eleven.
+                        </Tooltip>
                     </div>
-                    <button className="modal-close" aria-label="Close analysis" onClick={onClose}>×</button>
                 </div>
-
-                <div className="modal-body">
-                    {keyInfo && (
-                        <div className="analysis-result-card">
-                            <div className="result-key">
-                                <div className="result-camelot" style={{ backgroundColor: bgColor, flexDirection: 'column', gap: '0', borderRadius: '12px', width: '68px', height: '68px', minWidth: '68px' }}>
-                                    <span style={{ fontSize: (keyInfo.key.length + (keyInfo.mode === 'minor' ? 1 : 0)) > 2 ? '28px' : '36px', lineHeight: '1', fontWeight: '700' }}>{keyInfo.key}{keyInfo.mode === 'minor' ? 'm' : ''}</span>
-                                </div>
-                                <div className="result-info" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '4px', minWidth: 0 }}>
-
-                                    <div className="result-filename" style={{
-                                        fontSize: '13px',
-                                        fontWeight: '500',
-                                        color: 'var(--text-secondary)',
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        marginBottom: '4px',
-                                        textAlign: 'left'
-                                    }} title={file.name}>
-                                        {file.name}
-                                    </div>
-
-                                    <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: '8px', alignItems: 'center' }}>
-
-                                        <div
-                                            className="modal-chip info"
-                                            onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'camelot' ? null : 'camelot'); }}
-                                            title=""
-                                        >
-                                            <span>{keyInfo.camelot}</span>
-                                            <span className="modal-chip-separator">•</span>
-                                            <span>{keyInfo.openKey}</span>
-                                            {activePopup === 'camelot' && (
-                                                <Tooltip>
-                                                    <strong style={{ display: 'block', marginBottom: '8px', color: '#fff' }}>Harmonic Mixing Keys</strong>
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#a1a1aa', fontSize: '12px' }}>
-                                                        <div>
-                                                            <span style={{ color: '#c084fc', fontWeight: 600 }}>Camelot Code ({keyInfo.camelot})</span>: Adjacent numbers mix comfortably.
-                                                        </div>
-                                                        <div>
-                                                            <span style={{ color: '#22d3ee', fontWeight: 600 }}>Open Key ({keyInfo.openKey})</span>: Alternative notation.
-                                                        </div>
-                                                    </div>
-                                                </Tooltip>
-                                            )}
-                                        </div>
-
-                                        <div
-                                            className="modal-chip confidence"
-                                            onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'confidence' ? null : 'confidence'); }}
-                                            title=""
-                                            style={{
-                                                color: keyInfo.confidence > 80 ? 'var(--success)' : 'var(--text-secondary)',
-                                                fontWeight: '600'
-                                            }}
-                                        >
-                                            {keyInfo.confidence}%
-                                            {activePopup === 'confidence' && (
-                                                <Tooltip>
-                                                    <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Key profile match</strong>
-                                                    <div style={{ color: '#a1a1aa' }}>
-                                                        The score scales the closest key correlation to 0–100. A sparse intro or a key change can skew the result.
-                                                    </div>
-                                                </Tooltip>
-                                            )}
-                                        </div>
-
-                                        {compatibleKeys.length > 0 && (
-                                            <div
-                                                style={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '8px',
-                                                    marginLeft: '4px',
-                                                    cursor: 'pointer',
-                                                    position: 'relative'
-                                                }}
-                                                onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'mix' ? null : 'mix'); }}
-                                            >
-                                                <span className="mix-label" style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>Mix:</span>
-                                                {compatibleKeys.filter(k => k !== keyInfo.camelot).map(k => {
-                                                    const match = MUSICAL_KEYS.find(mk => mk.camelot === k);
-                                                    const label = match ? `${match.key}${match.mode === 'minor' ? 'm' : ''}` : k;
-                                                    const color = CAMELOT_COLORS[k] || '#6366f1';
-                                                    return (
-                                                        <span
-                                                            key={k}
-                                                            className="compatible-key"
-                                                            style={{
-                                                                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                                                                border: `1px solid ${color}`,
-                                                                color: color,
-                                                                width: '32px',
-                                                                minWidth: '32px',
-                                                                height: '32px',
-                                                                padding: 0,
-                                                                textShadow: `0 0 10px ${color}60`,
-                                                                fontWeight: '800',
-                                                                display: 'flex',
-                                                                alignItems: 'center',
-                                                                justifyContent: 'center',
-                                                                borderRadius: '8px',
-                                                                flex: '0 0 32px'
-                                                            }}
-                                                        >
-                                                            <span style={{ fontSize: label.length > 2 ? '10px' : '12px' }}>{label}</span>
-                                                        </span>
-                                                    );
-                                                })}
-                                                {activePopup === 'mix' && (
-                                                    <Tooltip>
-                                                        <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Compatible Keys</strong>
-                                                        <div style={{ color: '#a1a1aa' }}>
-                                                            These keys are harmonically compatible with {keyInfo.key}{keyInfo.mode === 'minor' ? 'm' : ''}. Good for mixing!
-                                                        </div>
-                                                    </Tooltip>
-                                                )}
-                                            </div>
-                                        )}
-
-                                    </div>
-                                </div>
-                            </div>
+                <div className="chromagram-container">
+                    <canvas ref={chromaRef} width={660} height={280} className="chromagram-canvas" onMouseMove={handleChromaMove} onMouseLeave={clearHover} />
+                    {hoveredNote !== null && hoveredTime !== null && (
+                        <div className="chroma-tooltip">
+                            <div className="tooltip-note">{NOTE_NAMES[hoveredNote]}</div>
+                            <div className="tooltip-time">{hoveredTime.toFixed(2)}s</div>
+                            {hoveredEnergy !== null && <div className="tooltip-energy">{hoveredEnergy}% of frame peak</div>}
                         </div>
                     )}
-
-                    <div className="analysis-section">
-                        <div className="section-header">
-                            <div className="header-left">
-                                <h3>Chromagram Over Time</h3>
-                            </div>
-                            <div className="theme-icon-dropdown" style={{ position: 'relative', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                <div
-                                    className="theme-trigger"
-                                    onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'theme' ? null : 'theme'); }}
-                                    title={COLOR_PALETTES[colorPalette].name}
-                                >
-                                    <div className="theme-swatch-icon" style={{ background: COLOR_PALETTES[colorPalette].gradient }}></div>
-                                </div>
-                                {activePopup === 'theme' && (
-                                    <div className="theme-popup">
-                                        {Object.entries(COLOR_PALETTES).map(([k, t]) => (
-                                            <div
-                                                key={k}
-                                                className={`theme-option ${colorPalette === k ? 'active' : ''}`}
-                                                onClick={() => { setColorPalette(k); setActivePopup(null); }}
-                                                title={t.name}
-                                            >
-                                                <div className="theme-swatch-icon" style={{ background: t.gradient }}></div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-
-                                <div
-                                    className="help-trigger"
-                                    onClick={(e) => { e.stopPropagation(); setActivePopup(activePopup === 'help' ? null : 'help'); }}
-                                    style={{
-                                        width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px',
-                                        cursor: 'pointer', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.1)'
-                                    }}
-                                >
-                                    ?
-                                    {activePopup === 'help' && (
-                                        <Tooltip>
-                                            <strong style={{ display: 'block', marginBottom: '4px', color: '#fff' }}>Analysis Tip</strong>
-                                            <div style={{ color: '#a1a1aa' }}>
-                                                Each column shows one frame. The brightest pitch class in that frame sets the scale for the other eleven.
-                                            </div>
-                                        </Tooltip>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                        <div className="chromagram-container">
-                            <canvas ref={chromaRef} width={660} height={280} className="chromagram-canvas" onMouseMove={handleChromaMove} onMouseLeave={() => { setHoveredNote(null); setHoveredTime(null); setHoveredEnergy(null); }} />
-                            {hoveredNote !== null && hoveredTime !== null && (
-                                <div className="chroma-tooltip">
-                                    <div className="tooltip-note">{NOTE_NAMES[hoveredNote]}</div>
-                                    <div className="tooltip-time">{hoveredTime.toFixed(2)}s</div>
-                                    {hoveredEnergy !== null && <div className="tooltip-energy">{hoveredEnergy}% of frame peak</div>}
-                                </div>
-                            )}
-                        </div>
-                        <div className="chromagram-legend">
-                            <span>Low</span>
-                            <div className="chromagram-gradient-interactive" style={{ background: palette.gradient, cursor: 'default' }} />
-                            <span>High</span>
-                        </div>
-                    </div>
-
-                    <div className="analysis-section">
-                        <div className="section-header">
-                            <h3>Pitch Class Distribution</h3>
-                        </div>
-                        <div className="bar-chart-container">
-                            <canvas ref={barRef} width={660} height={140} className="bar-canvas" onMouseMove={handleBarMove} onMouseLeave={() => setHoveredNote(null)} />
-                        </div>
-                    </div>
                 </div>
-
+                <div className="chromagram-legend">
+                    <span>Low</span>
+                    <div className="chromagram-gradient-interactive" style={{ background: palette.gradient, cursor: 'default' }} />
+                    <span>High</span>
+                </div>
             </div>
-        </div>
+
+            <div className="analysis-section">
+                <div className="section-header">
+                    <h3>Pitch Class Distribution</h3>
+                </div>
+                <div className="bar-chart-container">
+                    <canvas ref={barRef} width={660} height={140} className="bar-canvas" onMouseMove={handleBarMove} onMouseLeave={clearHover} />
+                </div>
+            </div>
+        </Modal>
     );
 }

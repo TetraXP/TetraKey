@@ -16,6 +16,8 @@ npm run dev
 
 Vite starts on port 5173 and opens Electron. The first development run may download the Electron binary. Use `npm run build` for the host platform or `npm run build -- --linux --dir` for an unpacked Linux app in `dist-electron/linux-unpacked`.
 
+Run `npm run test:desktop` with a display to verify offline decoding, dialogs and JSON export in Electron. On headless Linux, use `xvfb-run -a npm run test:desktop`. To check a packaged build, run `node scripts/desktop.mjs dist-electron/linux-unpacked/tetrakey` or supply the executable for your platform.
+
 The packaged app works offline, including the first analysis. It bundles [FFmpeg core 0.12.10](https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10) (GPL-2.0-or-later) and [Inter](https://github.com/rsms/inter) (OFL-1.1).
 
 **Open folder** takes MP3, WAV, FLAC, M4A, OGG, AIFF and AIF files from the selected folder only. Files are read one at a time. Hiding progress leaves the batch running. **Stop** discards the current and waiting tracks and keeps finished results. The decoder finishes its current operation before starting another batch.
