@@ -2,11 +2,13 @@
 
 Drop a track or folder into TetraKey to estimate its key. Select a result to see the pitches behind the estimate, its Camelot and Open Key labels, and three compatible keys. Audio stays on your machine.
 
-[Download for Linux or Windows](https://github.com/TetraXP/TetraKey/releases) · [Changelog](CHANGELOG.md)
+[Download TetraKey.exe](https://github.com/TetraXP/TetraKey/releases/latest/download/TetraKey.exe) · [Linux and CLI downloads](https://github.com/TetraXP/TetraKey/releases/latest) · [Changelog](CHANGELOG.md)
 
 ![TetraKey showing the pitches of an A minor test chord over time](docs/analysis.png)
 
 ## Desktop
+
+On Windows x64, open the downloaded EXE directly. No installation is needed.
 
 Open files with Ctrl+O or a folder with Ctrl+Shift+O. On macOS, use Command. Folders include only the files directly inside them. TetraKey reads one track at a time. **Stop** keeps finished results. **Export** saves successful tracks as CSV or JSON.
 
@@ -42,5 +44,7 @@ cargo clippy --locked --all-targets -- -D warnings
 ```
 
 For a terminal-only build, run `cargo build --locked --release --no-default-features`. Both builds write to `target/release` under the same executable name.
+
+The Windows downloads use the `x86_64-pc-windows-gnu` target with LLD. When cross-compiling, test on Windows itself. A build linked with GNU ld 2.41.90.20240122 ran under Wine but crashed at startup on Windows 11.
 
 [MIT](LICENSE)
